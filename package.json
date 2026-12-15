@@ -1,0 +1,29 @@
+{
+  "name": "keyflow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "prettier --write src tests *.mjs index.html package.json tsconfig.json",
+    "test:browser": "node tests/browser.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node cache.mjs && node standalone.mjs",
+    "start": "node server.mjs",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tonal": "^6.19.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright-core": "^1.51.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
