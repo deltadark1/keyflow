@@ -89,7 +89,7 @@ function Home() {
       </div>
       <div className="dashboard">
         <section className="hero">
-          <img src="/jam.svg" alt="戴耳机的黑猫在弹电钢琴" />
+          <img src="./jam.svg" alt="戴耳机的黑猫在弹电钢琴" />
           <div className="heroText">
             <div className="eyebrow">
               <span>DAY {String(day).padStart(2, '0')}</span>今日主课
@@ -356,7 +356,7 @@ function App() {
       <header>
         <div className="shell bar">
           <button className="brand" onClick={() => nav([{ page: 'home' }])}>
-            <img src="/logo.svg" />
+            <img src="./logo.svg" alt="" />
             Keyflow
           </button>
           <nav>
@@ -377,7 +377,7 @@ function App() {
               AI 老师
             </button>
             <button className="avatar" aria-label="我的档案" onClick={() => nav([{ page: 'me' }])}>
-              <img src="/cat.svg" />
+              <img src="./cat.svg" alt="" />
             </button>
           </div>
         </div>
@@ -419,4 +419,4 @@ function App() {
 }
 createRoot(document.getElementById('root')!).render(<App />)
 if (location.protocol !== 'file:' && import.meta.env.PROD && 'serviceWorker' in navigator)
-  navigator.serviceWorker.register('/sw.js').catch(console.warn)
+  navigator.serviceWorker.register('./sw.js').catch(console.warn)

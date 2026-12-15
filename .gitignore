@@ -6,3 +6,7 @@ dist/
 .qa/
 Keyflow.html
 Keyflow-*.zip
+Keyflow*.json
+*.pem
+*.key
+.env.local

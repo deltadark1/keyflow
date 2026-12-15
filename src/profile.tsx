@@ -8,6 +8,28 @@ import { Title, Dialog, download } from './ui'
 import { patterns } from './patterns'
 import { labelOf } from './rotation'
 export function Profile() {
+  const [storage, setStorage] = useState<'normal' | 'persistent' | 'unsupported' | 'denied'>(
+    'normal',
+  )
+  useEffect(() => {
+    if (!navigator.storage?.persist || location.protocol === 'file:') {
+      setStorage('unsupported')
+      return
+    }
+    navigator.storage
+      .persisted()
+      .then((ok) => {
+        if (ok) setStorage('persistent')
+      })
+      .catch(() => setStorage('unsupported'))
+  }, [])
+  async function keep() {
+    try {
+      setStorage((await navigator.storage.persist()) ? 'persistent' : 'denied')
+    } catch {
+      setStorage('unsupported')
+    }
+  }
   const { modal, go } = useNav()
   const d = useData(),
     r = d.results
@@ -155,15 +177,25 @@ export function Profile() {
         <section className="card stack">
           <h2>数据与安装</h2>
           <p>
-            进度仅存在此设备当前浏览器，清除网站数据前请备份。使用安全连接打开后，可在浏览器的分享或菜单中选择“添加到主屏幕”。
+            练习自动保存到当前浏览器。换手机、换网址或清除网站数据前，请导出备份，再到新设备导入。备份含练习记录与排练草稿，请私下保管。
           </p>
+          {storage === 'persistent' ? (
+            <p>浏览器已允许持久存储。手动清除网站数据仍会删除记录。</p>
+          ) : storage === 'normal' ? (
+            <button className="soft" onClick={keep}>
+              申请持久存储，减少空间不足时的清理
+            </button>
+          ) : (
+            <p>此浏览器未授予持久存储，请定期导出备份。</p>
+          )}
+          <p>在手机上打开 HTTPS 版后，可从浏览器菜单或分享面板选择“添加到主屏幕”。</p>
           <div className="row wrap">
             <button
               className="soft"
               onClick={() =>
                 download(
                   new Blob([JSON.stringify(get())], { type: 'application/json' }),
-                  'Keyflow.json',
+                  'Keyflow-' + new Date().toLocaleDateString('sv-SE') + '.json',
                 )
               }
             >
@@ -240,7 +272,7 @@ export function Teacher({ topic }: { topic: string }) {
     [busy, B] = useState(false)
   useEffect(() => {
     if (location.protocol === 'file:') return
-    fetch('/api/status')
+    fetch('./api/status')
       .then((r) => r.json())
       .then((x) => O(x.enabled))
       .catch(() => {})
@@ -272,7 +304,7 @@ export function Teacher({ topic }: { topic: string }) {
     R('')
     if (online)
       try {
-        const res = await fetch('/api/teacher', {
+        const res = await fetch('./api/teacher', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

@@ -1,15 +1,16 @@
 {
   "name": "keyflow",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "scripts": {
     "format": "prettier --write src tests *.mjs index.html package.json tsconfig.json",
     "test:browser": "node tests/browser.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node cache.mjs && node standalone.mjs",
+    "build": "tsc --noEmit && vite build --base ./ && node cache.mjs && node standalone.mjs",
     "start": "node server.mjs",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "sync": "npm test && npm run build && git push --atomic origin main --tags"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

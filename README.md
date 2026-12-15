@@ -1,50 +1,96 @@
-# Keyflow 即兴键盘练习室 · 0.1.1
+<div align="center">
 
-## 直接练习
+<img src="public/logo.svg" width="66" alt="Keyflow"/>
 
-[十二调训练路线与实琴练习](CURRICULUM.md) 包含每日通练、40 种和弦性质、17 类音阶和编配训练建议。手机与电脑处于同一可信局域网时，双击手机访问.cmd，选择网卡后用手机浏览器打开显示的地址。关闭窗口即停止。该入口只提供单文件练习，长期安装请使用 HTTPS。
+# Keyflow · 即兴键盘练习室
 
-Windows 电脑上用 Chrome 或 Edge 打开同目录的 **Keyflow.html**。这是构建生成的单文件版，不需要 npm、账户或 API。首次使用可在首页下方做十二调评估，或直接点「开始练习」。单文件与部署版的数据分别保存在各自的浏览器来源中，切换前用「我的 → 导出记录」备份。部分浏览器限制本地文件存储，建议长期使用 HTTPS 部署版。
+**拿到一张和弦谱，下一拍，双手往哪儿落？**
 
-1. 通勤时做「十二调每日通练」。先想 6m 在 E 调的位置，找根音 C#，再找 E 和 G#。点屏幕琴依次选音，可重按取消。和弦落键只判音高类别，不限制八度。支持的浏览器可选 MIDI 输入，设备只用于落键题，不检测手指或节奏。
-2. 实琴先练 E、C#m、A、B。主课默认 4/4，一小节一个和弦。第一遍只听，第二遍只弹左手，第三遍以右手保持共同音。点击小节可试听手型并从该处播放，配合单小节和循环练习。小节条下方的绿色是左手、橙色是右手。每一列是半拍，条块左端表示落键。变更参数会停止旧示范，重新按播放。实琴任务通过手动自评完成。
-3. 在实验室把同一段改成四分柱式或半分解，再换到 G 调。字母谱要先点「应用」再移调。原谱与色彩和弦可以来回切换，保留根音，核对旋律。导出的 MIDI 使用当前全谱、音色程序、分手选择和示范速度，包含名义时值，合成器包络依播放软件而异。
-4. 在「乐队编配」替换示例和弦、填写乐手，保存后切换三个方案。点某一段的专项练习，跟弹后再回首页。只存最近一个排练草稿，历史自评另存。有贝斯时默认关闭键盘左手，试听只有键盘声部。
-5. 今日进度按任务计数，分钟数是建议预算。时长按页面可见、最近两分钟有操作估算，每五秒更新。每个有完成任务的自然日计一个学习日。每七个学习日默认前五天有实琴任务，时间和天数可调。正确率仅统计客观题，跟弹自评单列。复习是本地间隔提醒，错误后立即可重练，成功后间隔 1、3、7 天。反复练习会提前更新间隔。
+Practice piano accompaniment in all 12 keys. Turn one chord chart into nine playable patterns.
 
-## 本地与部署
+[在线练习](https://deltadark1.github.io/keyflow/) · [English](README.en.md) · [离线版](https://github.com/deltadark1/keyflow/releases/latest) · [训练路线](CURRICULUM.md) · [反馈问题](https://github.com/deltadark1/keyflow/issues)
 
-使用 Node.js 24 和 npm。源码包已附构建产物时可直接运行 `npm start`，浏览器访问 [本机练习室](http://127.0.0.1:4173/)。从 Git 检出或修改代码后按顺序执行：
+![测试与部署](https://github.com/deltadark1/keyflow/actions/workflows/pages.yml/badge.svg?branch=main)
+![React](https://img.shields.io/badge/React-19-202124)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
+![Web Audio](https://img.shields.io/badge/Web_Audio-PWA-f06443)
 
-```powershell
+</div>
+
+![在 E 大调的同一组和弦上切换七和弦和分解织体，观察双手音符与八分音符节奏](docs/lab.png)
+
+排练刚开始，主唱想从 E 调换到 G 调。你手里只有四个数字，键盘声部留给你自己设计。Keyflow 让你在同一段音乐里练三件事，读懂级数、选好位置、跟稳节拍。
+
+## 用四个和弦试一遍
+
+打开[伴奏实验室](https://deltadark1.github.io/keyflow/)，点「实验室」，输入 `1 6m 4 5`，选择 E 大调，点「应用」。先弹每小节的第一拍。
+
+| 小节 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 级数 | 1 | 6m | 4 | 5 |
+| E 大调 | E | C♯m | A | B |
+| 移到 G 大调 | G | Em | C | D |
+| G 调加七音 | Gmaj7 | Em7 | Cmaj7 | D7 |
+
+1. **听低音。** 选「左手」和「循环」，唱出四个根音，再跟着弹。
+2. **试两种右手。** 在长音柱式和分解和弦之间切换。绿色是左手，橙色是右手。每一格占半拍。
+3. **换调。** 先隐藏字母，再从 E 切到 G。第二小节的 6m 能不能直接落到琴键上？
+4. **留空间。** 打开「乐队编配」，勾选贝斯，比较主歌和副歌。决定哪些小节需要少弹几个音。
+
+## 在路上认键，回到琴前合手
+
+<table>
+<tr>
+<td width="30%"><img src="docs/scale.png" alt="手机上的五声音阶落键训练"></td>
+<td width="40%">
+
+**每天 36 题**<br>
+三轮分别练音级定位、级数与字母转换、指定低音的和弦手型。每轮覆盖十二个调或根音，可中途续练。
+
+**40 种和弦性质，17 类音阶**<br>
+核对具体八度和音阶顺序。遇到十一、十三和弦，还能比较完整构成与实弹省音。
+
+**一段谱，九种织体**<br>
+慢速、预备拍、分手、单小节循环。节奏图、键盘高亮、音频和 MIDI 导出共用同一组音乐事件。
+
+</td>
+<td width="30%"><img src="docs/mobile.png" alt="手机上的和弦时间轴与分手示范"></td>
+</tr>
+</table>
+
+<details>
+<summary>展开查看每日练习首页</summary>
+
+![今日主课、训练清单、每周进度与快捷入口](docs/today.png)
+
+</details>
+
+## 手机使用与学习记录
+
+<img src="docs/keyflow-qr.png" width="148" alt="扫描二维码打开 Keyflow 练习室">
+
+- 用手机浏览器打开[练习室](https://deltadark1.github.io/keyflow/)，可从分享或菜单中添加到主屏幕。首次完整加载并缓存后可离线练习。
+- 无需注册。成绩、错题和排练草稿保存在当前浏览器。换设备、换网址或清理浏览器数据前，到「我的 → 导出记录」，在目标设备上选择「导入记录」。导入会替换目标档案。
+- 公开站点不提供账号同步或在线模型。模型指导仅在自行配置后端后开启。浏览器不支持 MIDI 时可点屏幕琴，实琴跟弹用自评记录。
+- 当前伴奏采用 4/4 拍、每小节一个和弦。试听为合成键盘声部。完整乐队混音、节奏评分及五线谱仍在规划中。
+
+## 开发与验证
+
+使用 Node.js 24，在项目根目录运行以下命令。
+
+```sh
 npm ci
 npm test
 npm run build
 npm start
 ```
 
-- `npm run dev` 启动前端开发服务器，默认使用本地教学规则。运行 `npm run build` 会检查类型，生成 dist、离线缓存脚本和 Keyflow.html。请在站点根路径部署。
-- 静态部署只需将 dist 放到 HTTPS 静态站点。手机首次在线完整加载后再离线使用，iOS 用 Safari 分享菜单添加到主屏幕，Android 用浏览器安装或添加到主屏幕。无需复制 .env。原始文件或局域网普通 HTTP 不能代替安全来源的 PWA 安装环境。
-- 自托管在线教师时，用 HTTPS 反向代理指向本机 Node 服务并保留 Host，限制为本人或经过认证的用户访问。在项目根目录复制 .env.example 为 .env，设置 MODEL_URL 为完整 HTTPS 聊天补全接口地址、MODEL_ID 为模型标识、MODEL_KEY 为服务端密钥，重启服务。接口需支持 Bearer 认证、messages 和 choices[0].message.content。默认监听回环地址，每分钟合计最多 12 次模型请求。服务内未实现账户认证或费用管理，请勿直接开放给公众。不要把密钥写进前端、VITE_ 变量、Git 或 dist。
-- 「AI 老师」会注明运行模式。只有在线模式点击提问时才向配置的接口发送问题、当前上下文（可能含歌曲名及谱面）、近期正确率与错题提示。离线时可用四类规则提示。每日计划和判题均由本地代码计算，模型不自动改写档案。
-- 若没有声音，先检查设备输出、静音开关和站点音频权限，回到前台后重新点播放。音色为原创合成音，无外部采样依赖。Web MIDI 需要浏览器支持和用户授权。不支持时用屏幕琴或自评。
+访问 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)。构建同时生成可静态部署的 `dist/` 和可双击打开的 `Keyflow.html`。浏览器回归使用 `npm run test:browser`，非 Windows 环境需指定 `CHROME_PATH`。
 
-## 验证及版本
+[使用与自托管](GUIDE.md) · [教学设计](DESIGN.md) · [验收记录](VALIDATION.md) · [参与改进](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
 
-`npm run test:browser` 需要先构建，默认使用 Windows 的 Chrome。其他环境请将 CHROME_PATH 指向本地 Chromium 系浏览器。测试通过本地文件和内存中的请求处理函数加载页面，不会访问真实模型或用户浏览器档案。详见 [验收记录](VALIDATION.md) 和 [教学与架构设计](DESIGN.md)。第三方前端许可证见 [licenses.txt](public/licenses.txt)。
+## 一起改进
 
-| 源文件 | 职责 |
-| --- | --- |
-| src/theory.ts、voice.ts、patterns.ts | 音级拼写、移调、转位及双手事件 |
-| src/audio.ts、export.ts、midi.tsx | 时钟、合成、MIDI 文件及输入 |
-| src/lab.tsx、ui.tsx | 节奏卷帘、虚拟键盘、播放与自评 |
-| src/course.ts、band.tsx、quiz.tsx | 课程、段落编配、练习与判题 |
-| src/store.ts、profile.tsx | 计划、记录、复习、教师与数据管理 |
-| server.mjs、cache.mjs、standalone.mjs | 站点服务、模型代理、缓存和单文件构建 |
+遇到一个换不顺的和弦？欢迎在 [Issues](https://github.com/deltadark1/keyflow/issues) 留下调性、几小节原创谱例和卡住的拍点。请勿附上个人备份、密钥或未经授权的歌曲资料。如果它帮你完成了一次排练，欢迎点亮 Star。
 
-## 迭代
-
-- **0.2** 先在 Android Chrome 和 iOS Safari 验证播放恢复、多点触摸、安装更新及存储迁移。补充五线谱、MusicXML、拍号与和弦时值编辑，所有视图回读统一事件。
-- **0.3** 扩展多首排练曲库、完整歌曲串联、鼓贝斯吉他分轨静音、多声部连接、MIDI 节奏判定及听觉训练。
-- **后续** 评估经授权的音频辅助分析，加入旋律冲突检测、更完整的替代和声与即兴训练，并以真实排练复盘检验推荐效果。
-
+第三方依赖的许可见 [licenses.txt](public/licenses.txt)。本仓库目前未为原创代码、插画及教学内容指定再分发许可。

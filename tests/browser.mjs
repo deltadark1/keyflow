@@ -215,6 +215,29 @@ try {
   await click('播放')
   await page.waitForTimeout(400)
   await click('停止')
+  const base = 'https://example.test/keyflow/'
+  await page.route('https://example.test/**', async (route) => {
+    const url = route.request().url()
+    assert.ok(url.startsWith(base), url)
+    const file = url.slice(base.length) || 'index.html'
+    if (file.startsWith('api/')) return route.fulfill({ status: 404 })
+    return route.fulfill({ path: 'dist/' + file })
+  })
+  await page.goto(base)
+  await text('十二调每日通练')
+    .waitFor({ timeout: 1500 })
+    .catch(() => page.locator('.task').first().waitFor())
+  assert.equal(
+    await page.evaluate(() => [...document.images].every((img) => img.naturalWidth > 0)),
+    true,
+  )
+  await click('我的')
+  await click('调整计划')
+  await page.locator('[role="dialog"] input').first().fill('25')
+  await click('保存计划')
+  await page.reload()
+  assert.equal((await data()).minutes[0], 25)
+  console.log('project subpath + persistent progress passed')
   assert.deepEqual(errors, [])
   console.log('chords + audio scheduling + color + responsive passed')
 } finally {
