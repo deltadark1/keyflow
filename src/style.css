@@ -1,3 +1,32 @@
+.matrix {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 18px;
+}
+.matrix > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  text-align: center;
+  gap: 3px;
+  font-size: 13px;
+}
+.matrix span {
+  border-radius: 5px;
+  padding: 3px 0;
+  background: #f1f1ee;
+  color: #706f69;
+}
+.matrix .right {
+  background: #e0f5ea;
+  color: #216349;
+}
+.matrix .miss {
+  background: #ffede1;
+  color: #a43b16;
+}
+details h3 {
+  margin-top: 16px;
+}
 :root {
   --ink: #242422;
   --muted: #797975;

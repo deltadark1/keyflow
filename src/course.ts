@@ -83,6 +83,9 @@ export const modes: Record<string, string> = {
   ear: '听辨和弦',
   line: '进行限时挑战',
   review: '错题重练',
+  cycle: '十二调每日通练',
+  voicing: '和弦与转位',
+  scale: '音阶与即兴素材',
 }
 export const sections = ['前奏', '主歌', '副歌', '间奏', '尾奏']
 export const levels = ['基础版', '进阶版', '表现版']

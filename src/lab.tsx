@@ -4,7 +4,7 @@ import { useNav } from './nav'
 import { get, save, daily, finish, today } from './store'
 import { keys, scale, analyze, color, parse } from './theory'
 import { generate, patterns, timbres, type Event } from './patterns'
-import { voices } from './voice'
+import { voices, playable, availableVoices } from './voice'
 import { lessons, presets, sections, suggest } from './course'
 import { play, stop, audition } from './audio'
 import { midi } from './export'
@@ -64,7 +64,7 @@ export function Lab() {
     [input, I] = useState(chart),
     [error, err] = useState('')
   const [pattern, P] = useState(advice?.pattern ?? route.pattern ?? 0),
-    [voice, V] = useState(advice?.voice ?? route.voice ?? 0),
+    [requestedVoice, V] = useState(advice?.voice ?? route.voice ?? 0),
     [tone, T] = useState(advice?.sound ?? 0)
   const [colour, C] = useState(advice?.color || route.color || 'plain'),
     [hands, H] = useState(advice?.hands || 'both')
@@ -82,6 +82,8 @@ export function Lab() {
     [played, W] = useState(false)
   const base = useMemo(() => parse(chart, k), [chart, k])
   const cs = useMemo(() => base.map((c) => color(c, colour, k)), [base, colour, k])
+  const choices = availableVoices(Math.min(...cs.map((x) => playable(x).notes.length)))
+  const voice = requestedVoice < choices.length ? requestedVoice : 0
   const { events, shapes } = useMemo(
     () => generate(cs, pattern, voice, hands),
     [cs, pattern, voice, hands],
@@ -300,7 +302,7 @@ export function Lab() {
           <hr />
           <Select label="伴奏织体" list={patterns.map((x) => x[0])} value={pattern} on={P} />
           <div className="fields">
-            <Select label="右手排列" list={voices} value={voice} on={V} />
+            <Select label="右手排列" list={choices} value={voice} on={V} />
             <Select label="音色" value={tone} list={timbres} on={T} />
           </div>
           <Select
@@ -443,6 +445,12 @@ export function Lab() {
               {!hidden && (
                 <>
                   {c.name}　{c.notes.join(' · ')}　{analyze(c, k)}
+                  {!!shape.omitted.length && (
+                    <p>
+                      上方是完整叠置。右手示范省去 {shape.omitted.join('、')}，给手掌和旋律留空间。
+                      {['11', 'maj11'].includes(c.q) && '此处省三音以避开自然十一音，听感偏挂留。'}
+                    </p>
+                  )}
                 </>
               )}
               {idx > 0 && !hidden && hands !== 'L'
@@ -482,7 +490,7 @@ export function Lab() {
                 : voice === 4
                   ? '高音区让出中频，注意别与人声抢高音。'
                   : '固定转位便于认手型，连接时可能要整体跳动。'}
-              {c.slash && ' 斜杠低音固定，转位仅改变右手。'}
+              {' 右手排列按保留的构成音计数。全和弦转位取决于实际最低音，可用斜杠指定，如 C/E。'}
             </p>
             <details>
               <summary>独奏、弹唱和合奏怎么调整？</summary>

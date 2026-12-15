@@ -72,21 +72,29 @@ try {
   await click('连接 MIDI')
   await text('已连接 1 个输入 · 按键后提交').waitFor()
   await page.evaluate(() =>
-    [64, 67, 71].forEach((key) => window.midi.onmidimessage({ data: [144, key, 90] })),
+    [62, 65, 69].forEach((key) => window.midi.onmidimessage({ data: [144, key, 90] })),
   )
   await click('提交答案')
+  for (let i = 6; i < 12; i++) {
+    await click('下一题')
+    if (await text('提交答案').count()) {
+      await button('C4')
+      await click('提交答案')
+    } else await page.locator('.options button').first().tap()
+  }
   await click('查看结果')
   const d = await data()
   assert.deepEqual(d.results.map((x) => x.ok).slice(0, 3), [true, true, true])
   assert.equal(d.results[4].ok, false)
   assert.equal(d.results[5].ok, true)
-  assert.ok(d.assessment >= 66)
+  assert.equal(new Set(d.results.map((q) => q.k)).size, 12)
+  assert.ok(d.assessment >= 33)
   console.log('assessment passed')
   await click('首页')
   await page.locator('.task').first().tap()
   await select('每题时限', '不限时')
   await click('开始训练')
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 40; i++) {
     if (await text('提交答案').count()) {
       await button('E4')
       await click('提交答案')
@@ -95,8 +103,14 @@ try {
       await click('查看结果')
       break
     }
-    await click('下一题')
+    if (i === 8) {
+      await page.reload()
+      await click('首页')
+      await page.locator('.task').first().tap()
+      await click('开始训练')
+    } else await click('下一题')
   }
+  assert.equal((await data()).results.filter((x) => x.cycle === 0).length, 36)
   await click('首页')
   await click('开始练习')
   await width()
@@ -150,6 +164,25 @@ try {
   await click('下一题')
   await click('我的')
   await width()
+  await click('十二调覆盖检查 · 查看练过哪些级数')
+  assert.equal(await page.locator('.matrix .right,.matrix .miss').count(), 24)
+  for (const [name, field, value] of [
+    ['音阶与即兴素材', '音阶', '变化属音阶'],
+    ['和弦与转位', '和弦性质', '属十三 · C13'],
+  ]) {
+    await click('训练')
+    await click(name)
+    await select(field, value)
+    if (field === '和弦性质') await page.getByLabel('最低音').selectOption('6')
+    await click('开始训练')
+    await width()
+    await button('C4')
+    await click('提交答案')
+    await click('听答案')
+    await width()
+    await click('下一题')
+  }
+  await click('我的')
   await click('AI 老师')
   await click('乐队怎么弹？')
   await button('关闭')

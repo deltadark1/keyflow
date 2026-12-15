@@ -2,10 +2,11 @@ import { useState, useRef, useEffect } from 'react'
 import { Download, Upload, Settings2, Sparkles, ArrowRight } from 'lucide-react'
 import { get, save, decode, accuracy, useData, daily, dueNow } from './store'
 import { modes, lessons } from './course'
-import { keys, parse } from './theory'
+import { keys, parse, degrees } from './theory'
 import { useNav } from './nav'
 import { Title, Dialog, download } from './ui'
 import { patterns } from './patterns'
+import { labelOf } from './rotation'
 export function Profile() {
   const { modal, go } = useNav()
   const d = useData(),
@@ -51,7 +52,7 @@ export function Profile() {
         </section>
         <section className="card stack">
           <h2>专项正确率</h2>
-          {['degree', 'key', 'reverse', 'shape', 'read', 'ear'].map((m) => {
+          {['degree', 'key', 'reverse', 'shape', 'read', 'ear', 'scale', 'voicing'].map((m) => {
             const a = r.filter((x) => x.kind === m)
             return (
               <div key={m}>
@@ -77,6 +78,48 @@ export function Profile() {
               </button>
             ))}
           </div>
+          <details>
+            <summary>十二调覆盖检查 · 查看练过哪些级数</summary>
+            <p>
+              仅统计每日通练。橙色表示最近一次答错，绿色表示答对，灰色表示未练。完成七组覆盖定位与读谱，十四组覆盖反向转换。
+            </p>
+            {['key', 'degree', 'reverse'].map((kind) => (
+              <div key={kind}>
+                <h3>{modes[kind]}</h3>
+                <div className="matrix">
+                  {keys.map((k) => {
+                    const attempts = r.filter(
+                      (x) => x.cycle != null && x.k === k && x.kind === kind,
+                    )
+                    return (
+                      <div key={k}>
+                        <b>{k}</b>
+                        {degrees.map((d, i) => {
+                          const last = attempts.filter((x) => x.d === d).at(-1)
+                          return (
+                            <span
+                              key={d}
+                              className={last ? (last.ok ? 'right' : 'miss') : ''}
+                              aria-label={
+                                k +
+                                ' 调 ' +
+                                (i + 1) +
+                                ' 级 ' +
+                                (last ? (last.ok ? '答对' : '答错') : '未练')
+                              }
+                            >
+                              {i + 1}
+                              {last ? (last.ok ? '✓' : '×') : ''}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </details>
         </section>
         <section className="card stack">
           <div className="spread">
@@ -91,7 +134,7 @@ export function Profile() {
             .reverse()
             .map((x, i) => (
               <p key={i}>
-                {x.date}　{x.k} 调 · {modes[x.kind]}　{x.d}
+                {x.date}　{x.k} 调 · {modes[x.kind]}　{labelOf(x)}
               </p>
             ))}
           <p>当前到期 {dueNow().length} 题。答对后按 1、3、7 天安排复习。</p>
@@ -209,9 +252,9 @@ export function Teacher({ topic }: { topic: string }) {
       last.k +
       ' 调的“' +
       modes[last.kind] +
-      '”。在琴上找主音，唱到第 ' +
-      last.d[0] +
-      ' 级，再复练。'
+      '”。先用慢速唱出目标音，再复练 ' +
+      labelOf(last) +
+      '。'
     : '今天先把 ' + daily().k + ' 调的 1、6m、4、5 唱出来，再弹根音。'
   const local = (s: string) =>
     /节奏|节拍|速度/.test(s)

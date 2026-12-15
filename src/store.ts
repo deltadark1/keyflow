@@ -1,7 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { keys, chord } from './theory'
+import { scales } from './rotation'
 export const today = () => new Date().toLocaleDateString('sv-SE')
-export type Question = { kind: string; k: string; d: string }
+export type Question = {
+  kind: string
+  k: string
+  d: string
+  inv?: number
+  scaleId?: number
+  cycle?: number
+  slot?: number
+}
 export type Result = Question & { ok: boolean; ms: number; date: string }
 export type Song = {
   title: string
@@ -72,13 +81,36 @@ export function decode(raw: string): Data {
     x.lesson > 7
   )
     throw Error('无效的备份')
-  for (const item of Object.values(x.due) as Data['due'][string][]) {
+  for (const item of [
+    ...(Object.values(x.due) as Data['due'][string][]),
+    ...x.results.map((q: Result) => ({ q })),
+  ]) {
     if (
       !keys.includes(item.q.k) ||
-      !['degree', 'reverse', 'ear', 'read', 'key', 'shape'].includes(item.q.kind)
+      !['degree', 'reverse', 'ear', 'read', 'key', 'shape', 'voicing', 'scale'].includes(
+        item.q.kind,
+      )
     )
       throw Error('无效的复习题')
-    chord(item.q.d, item.q.k)
+    const c = chord(item.q.d, item.q.k)
+    const { inv, scaleId, kind } = item.q
+    const { cycle, slot } = item.q
+    if (
+      (cycle !== undefined || slot !== undefined) &&
+      (!Number.isSafeInteger(cycle) ||
+        !Number.isInteger(slot) ||
+        cycle! < 0 ||
+        slot! < 0 ||
+        slot! > 35)
+    )
+      throw Error('无效的通练记录')
+    if (
+      (kind === 'voicing') !== (inv !== undefined) ||
+      (kind === 'scale') !== (scaleId !== undefined) ||
+      (inv !== undefined && (!Number.isInteger(inv) || !c.notes[inv])) ||
+      (scaleId !== undefined && (!Number.isInteger(scaleId) || !scales[scaleId]))
+    )
+      throw Error('无效的专项题')
   }
   if (x.logs.some((l: Log) => !Number.isInteger(l.pattern) || l.pattern < 0 || l.pattern >= 9))
     throw Error('无效的织体')
@@ -118,14 +150,25 @@ export function finish(i: number) {
 export const accuracy = (a: Result[]) =>
   a.length ? Math.round((a.filter((r) => r.ok).length * 100) / a.length) + '%' : '—'
 export const dueNow = () => Object.values(data.due).filter((x) => x.at <= Date.now())
+export function roundIndex() {
+  const rounds = data.results.filter((x) => x.cycle != null && x.slot === 35 && x.date < today())
+  return rounds.length ? rounds.at(-1)!.cycle! + 1 : 0
+}
 export function record(q: Question, ok: boolean, ms: number) {
   const due = { ...data.due },
-    key = q.k + ':' + q.kind + ':' + q.d,
+    key =
+      q.k +
+      ':' +
+      q.kind +
+      ':' +
+      q.d +
+      (q.inv != null ? ':' + q.inv : q.scaleId != null ? ':' + q.scaleId : ''),
     old = due[key]
-  if (!ok) due[key] = { q, n: 0, at: Date.now() }
+  const { cycle, slot, ...retry } = q
+  if (!ok) due[key] = { q: retry, n: 0, at: Date.now() }
   else if (old) {
     if (old.n >= 3) delete due[key]
-    else due[key] = { q, n: old.n + 1, at: Date.now() + [1, 3, 7][old.n] * 86400000 }
+    else due[key] = { q: retry, n: old.n + 1, at: Date.now() + [1, 3, 7][old.n] * 86400000 }
   }
   save({ results: [...data.results, { ...q, ok, ms, date: today() }], due })
 }

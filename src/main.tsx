@@ -60,22 +60,12 @@ function Home() {
   const chart = day % 3 === 1 ? '1 6m 4 5' : day % 3 === 2 ? '1 5 6m 4' : '4 5 3m 6m'
   const time = Math.round((d.minutes[1] * 0.55) / 5) * 5
   const tasks = [
-    [
-      day % 5 === 0 ? '跨调阶段测验' : '级数与和弦反应',
-      dueNow().length
-        ? '复习错题，再挑战调内和弦'
-        : day % 5 === 0
-          ? '随机调性，检验读谱和落键速度'
-          : '快速识别调内和弦，找到对应琴键',
-      d.minutes[0],
-      '无琴',
-      AudioLines,
-    ],
+    ['十二调每日通练', '音级定位、读谱与手型，每轮练遍十二调', d.minutes[0], '无琴', AudioLines],
     [patterns[pattern][0] + '伴奏', '分手练习，保持稳定的四拍律动', time, '实琴', Piano],
     ['乐队伴奏实战', '为主歌与副歌设计不同的键盘声部', d.minutes[1] - time, '实战', Guitar],
   ] as const
   function start(i: number) {
-    if (i === 0) go({ page: 'quiz', mode: 'mixed', k: day % 5 ? k : '随机', task: 0 })
+    if (i === 0) go({ page: 'quiz', mode: 'cycle', k, task: 0, chart })
     else if (i === 1) go({ page: 'lab', k, pattern, chart, bpm, task: 1 })
     else go({ page: 'band', task: 2 })
   }
@@ -213,7 +203,7 @@ function Home() {
           </span>
           <div>
             <h3>{d.assessment < 0 ? '初始能力评估' : '重新评估能力'}</h3>
-            <p>用 6 道题校准你的训练起点</p>
+            <p>用 12 道题校准你的训练起点</p>
           </div>
           <ArrowRight />
         </button>
@@ -244,7 +234,8 @@ function Study() {
         </button>
       </Title>
       <div className="note lesson">
-        前 30 个学习日优先练读谱、连续伴奏和合奏。每五天安排一次跨调挑战，八个主题都可随时进入。
+        每天练遍十二调，再选一调深入伴奏。前 30
+        个学习日优先练读谱、连续伴奏和合奏，八个主题都可随时进入。
       </div>
       <div className="duo">
         {lessons.map(([n, k, c, p, s], i) => (
@@ -294,6 +285,9 @@ function Train() {
             Headphones,
             Timer,
             BookOpenCheck,
+            Activity,
+            Piano,
+            Music2,
           ][i]
           return (
             <button className="card checkup" key={m} onClick={() => go({ page: 'quiz', mode: m })}>
@@ -315,6 +309,9 @@ function Train() {
                       '凭声音辨认和弦',
                       '使用实验室保存的进行',
                       '按复习间隔巩固薄弱点',
+                      '每个调都练音级、和弦与落键',
+                      '指定低音，在十二个根音上还原手型',
+                      '顺序弹出音阶，再用特征音做短句',
                     ][i]
                   }
                 </p>

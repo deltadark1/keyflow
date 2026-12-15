@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Note } from 'tonal'
 import { chord, scale, parse, keys, degrees, qualities, color, pc, mod } from '../src/theory'
-import { arrange } from '../src/voice'
+import { arrange, playable } from '../src/voice'
 import { generate, patterns } from '../src/patterns'
 import { midi } from '../src/export'
 import { suggest } from '../src/course'
@@ -81,7 +81,9 @@ test('所有和弦性质、调和排列的音域与音名', () => {
       for (let v = 0; v < 5; v++) {
         const a = arrange([c], v)[0]
         assert.ok(a.right.at(-1)!.m - a.right[0].m <= 12)
-        assert.deepEqual(a.right.map((x) => mod(x.m)).sort(), c.notes.map(pc).sort())
+        assert.deepEqual(a.right.map((x) => mod(x.m)).sort(), playable(c).notes.map(pc).sort())
+        assert.ok(a.right.length <= 5)
+        assert.deepEqual([...a.omitted, ...playable(c).notes].sort(), c.notes.slice().sort())
         for (const t of [...a.left, ...a.right]) assert.equal(Note.midi(t.n), t.m, t.n)
       }
     }
@@ -122,7 +124,7 @@ test('九种织体逐拍核验，分手、音高、时值、导出', () => {
     })
 })
 test('拒绝不支持的和弦或空谱', () => {
-  for (const s of ['', '—', 'H', 'C13', '8', 'E/', 'C '.repeat(65)])
+  for (const s of ['', '—', 'H', 'C15', '8', 'E/', 'C '.repeat(65)])
     assert.throws(() => parse(s, 'C'))
 })
 test('乐队分工对生成事件生效', () => {
