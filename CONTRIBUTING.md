@@ -13,4 +13,6 @@
 
 ## 版本维护
 
-主分支推送会触发测试，通过后更新 GitHub Pages。已提交且核查过的主分支改动可用 `npm run sync` 推送。正式发版请先更新版本、更新日志和验收记录，再为同一提交添加 v 开头的版本标签。推送新标签后，工作流会将离线单文件附到版本发布页。
+正式发版先更新版本、更新日志与验收记录，提交后添加 v 开头的版本标签。在已核对的主分支运行 `npm run sync`。它会进行测试、构建与浏览器回归，再把主分支、版本标签及纯静态的 gh-pages 分支一并推送。GitHub Pages 由 gh-pages 分支根目录发布。普通 git push 只推源码，不触发本地构建。请不要把学习记录纳入提交。
+
+首次配置时，在仓库 Settings → Pages 中选择从 gh-pages 分支的根目录发布。使用 GitHub Releases 附上 Keyflow.html 供离线下载。docs/optional-pages-workflow.yml 仅供希望切换到 Actions 的维护者参考，当前未启用。

@@ -10,7 +10,7 @@ Practice piano accompaniment in all 12 keys. Turn one chord chart into nine play
 
 [在线练习](https://deltadark1.github.io/keyflow/) · [English](README.en.md) · [离线版](https://github.com/deltadark1/keyflow/releases/latest) · [训练路线](CURRICULUM.md) · [反馈问题](https://github.com/deltadark1/keyflow/issues)
 
-![测试与部署](https://github.com/deltadark1/keyflow/actions/workflows/pages.yml/badge.svg?branch=main)
+[![GitHub Pages](https://img.shields.io/badge/Play-Keyflow-ef6744)](https://deltadark1.github.io/keyflow/)
 ![React](https://img.shields.io/badge/React-19-202124)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
 ![Web Audio](https://img.shields.io/badge/Web_Audio-PWA-f06443)

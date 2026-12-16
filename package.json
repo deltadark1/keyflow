@@ -10,7 +10,7 @@
     "build": "tsc --noEmit && vite build --base ./ && node cache.mjs && node standalone.mjs",
     "start": "node server.mjs",
     "test": "tsx --test tests/*.test.ts",
-    "sync": "npm test && npm run build && git push --atomic origin main --tags"
+    "sync": "npm test && npm run build && npm run test:browser && node publish.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
