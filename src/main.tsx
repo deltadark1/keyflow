@@ -41,7 +41,9 @@ import { Profile, Plan, Teacher } from './profile'
 import { Navigation, useNav, type Route } from './nav'
 import { Title, Piano as Keys } from './ui'
 import './style.css'
-const tabs = [
+import { Workspace, modern } from './workspace'
+import './workspace.css'
+const classicTabs = [
   ['home', '首页', House],
   ['study', '学习', LibraryBig],
   ['train', '训练', AudioLines],
@@ -325,7 +327,9 @@ function Train() {
   )
 }
 function App() {
-  const [history, set] = useState<Route[]>([{ page: 'home' }]),
+  const [history, set] = useState<Route[]>([
+      { page: location.hash === '#classic' ? 'home' : 'today' },
+    ]),
     [modal, M] = useState(''),
     [topic, C] = useState('')
   const route = history.at(-1)!,
@@ -349,13 +353,33 @@ function App() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [])
+  const fresh = modern.includes(page)
+  const tabs = fresh
+    ? ([
+        ['today', '今日', House],
+        ['topics', '专项', AudioLines],
+        ['book', '字典', LibraryBig],
+        ['sheet', '读谱', BookOpenCheck],
+        ['report', '能力', UserRound],
+      ] as const)
+    : classicTabs
   const current =
-    page === 'quiz' ? 'train' : page === 'band' ? 'lab' : route.lesson != null ? 'study' : page
+    page === 'path'
+      ? 'today'
+      : page === 'setup' || page === 'round'
+        ? 'topics'
+        : page === 'quiz'
+          ? 'train'
+          : page === 'band'
+            ? 'lab'
+            : route.lesson != null
+              ? 'study'
+              : page
   return (
     <Navigation.Provider value={{ route, go, back, context: C, modal: M }}>
       <header>
         <div className="shell bar">
-          <button className="brand" onClick={() => nav([{ page: 'home' }])}>
+          <button className="brand" onClick={() => nav([{ page: 'today' }])}>
             <img src="./logo.svg" alt="" />
             Keyflow
           </button>
@@ -372,6 +396,11 @@ function App() {
             ))}
           </nav>
           <div className="row tools">
+            {!fresh && (
+              <button className="soft" onClick={() => nav([{ page: 'today' }])}>
+                新版
+              </button>
+            )}
             <button className="ask" onClick={() => M('teacher')}>
               <Sparkles />
               AI 老师
@@ -383,7 +412,9 @@ function App() {
         </div>
       </header>
       <main className="shell" key={history.length + page}>
-        {page === 'home' ? (
+        {fresh ? (
+          <Workspace />
+        ) : page === 'home' ? (
           <Home />
         ) : page === 'lab' ? (
           <Lab />

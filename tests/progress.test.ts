@@ -37,7 +37,13 @@ test('复习间隔、重新出错、学习日幂等与备份', async () => {
     finish(1)
     finish(0)
     assert.deepEqual(daily().done, [1, 0])
-    const raw = memory.get('keyflow.1')
+    const raw = memory.get('keyflow.preview.2')
+    const old = JSON.parse(raw)
+    delete old.attempts
+    delete old.stars
+    delete old.run
+    assert.deepEqual(decode(JSON.stringify(old)), get())
+    assert.ok(!memory.has('keyflow.1'))
     assert.deepEqual(decode(raw), get())
     assert.throws(() => decode('{}'))
     assert.throws(() => decode(JSON.stringify({ ...get(), logs: [{ pattern: -1 }] })))

@@ -10,3 +10,5 @@ Keyflow*.json
 *.pem
 *.key
 .env.local
+
+/preview/

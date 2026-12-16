@@ -1,5 +1,5 @@
 import { Note, Interval } from 'tonal'
-import { chord, degrees, keys, qualities, pc } from './theory'
+import { additions, chord, degrees, keys, qualities, pc } from './theory'
 import { compact } from './voice'
 import type { Question } from './store'
 
@@ -88,6 +88,10 @@ const names = [
   '属七降十三',
   '属十三升十一',
 ]
+for (const [q, [, n]] of Object.entries(additions)) {
+  families.push(q)
+  names.push(n)
+}
 export const familyLabels = families.map((q, i) => names[i] + ' · C' + q)
 export const scales = [
   ['自然大调（伊奥尼亚）', '1P 2M 3M 4P 5P 6M 7M', '用 1、3、5 落在主和弦上。'],
@@ -111,6 +115,18 @@ export const scales = [
   ['全音音阶', '1P 2M 3M 4A 5A 7m', '在增五属和弦上比较升五音与三音。'],
   ['半全减音阶', '1P 2m 2A 3M 4A 5P 6M 7m', '用于属七降九，选一个紧张音解决。'],
   ['全半减音阶', '1P 2M 3m 4P 5d 6m 6M 7M', '在减七和弦上隔一个音取一个音。'],
+  ['和声大调', '1P 2M 3M 4P 5P 6m 7M', '大调降低六级，比较 IV 与 iv。'],
+  ['旋律大调（混合利底亚降六）', '1P 2M 3M 4P 5P 6m 7m', '大调下行降六、降七的音列。'],
+  ['大调布鲁斯', '1P 2M 3m 3M 5P 6M', '小三度滑向大三度。'],
+  ['多利亚降二', '1P 2m 3m 4P 5P 6M 7m', '旋律小调第二调式，比较降二与大六。'],
+  ['利底亚增', '1P 2M 3M 4A 5A 6M 7M', '大七升五上听升四与升五。'],
+  ['洛克里亚自然二', '1P 2M 3m 4P 5d 6m 7m', '半减七上可取大九度。'],
+  ['弗里几亚属', '1P 2m 3M 4P 5P 6m 7m', '和声小调第五调式，降二接大三。'],
+  ['多利亚升四', '1P 2M 3m 4A 5P 6M 7m', '和声小调第四调式，突出升四。'],
+  ['洛克里亚自然六', '1P 2m 3m 4P 5d 6M 7m', '和声小调第二调式，注意大六度。'],
+  ['伊奥尼亚增', '1P 2M 3M 4P 5A 6M 7M', '和声小调第三调式，大调升五。'],
+  ['利底亚升二', '1P 2A 3M 4A 5P 6M 7M', '和声小调第六调式，听升二升四。'],
+  ['超洛克里亚重降七', '1P 2m 3m 4d 5d 6m 7d', '和声小调第七调式，以减七为骨架。'],
 ] as const
 export function scaleTones(k: string, idx: number) {
   return (scales[idx][1] + ' 8P')

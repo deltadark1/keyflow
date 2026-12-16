@@ -45,9 +45,9 @@ async function width() {
     await page.locator('h1').innerText(),
   )
 }
-const data = () => page.evaluate(() => JSON.parse(localStorage.getItem('keyflow.1')))
+const data = () => page.evaluate(() => JSON.parse(localStorage.getItem('keyflow.preview.2')))
 try {
-  await page.goto(pathToFileURL('Keyflow.html').href)
+  await page.goto(pathToFileURL('Keyflow.html').href + '#classic')
   await text('E 大调流行伴奏').waitFor()
   await width()
   assert.equal(
@@ -209,7 +209,7 @@ try {
     )
     await route.fulfill({ status, headers, body })
   })
-  await page.goto('http://localhost:4173/')
+  await page.goto('http://localhost:4173/#classic')
   await text('E 大调流行伴奏').waitFor()
   await click('开始练习')
   await click('播放')
@@ -223,7 +223,7 @@ try {
     if (file.startsWith('api/')) return route.fulfill({ status: 404 })
     return route.fulfill({ path: 'dist/' + file })
   })
-  await page.goto(base)
+  await page.goto(base + '#classic')
   await text('十二调每日通练')
     .waitFor({ timeout: 1500 })
     .catch(() => page.locator('.task').first().waitFor())

@@ -47,10 +47,67 @@ export const qualities: Record<string, string> = {
   '7b13': '3M 5P 7m 13m',
   '13#11': '3M 5P 7m 9M 11A 13M',
 }
+export const additions: Record<string, [string, string]> = {
+  '5': ['5P', '五和弦'],
+  'add#11': ['3M 5P 11A', '加升十一'],
+  add2: ['2M 3M 5P', '加二'],
+  madd2: ['2M 3m 5P', '小加二'],
+  'maj7#5': ['3M 5A 7M', '增大七'],
+  maj7b5: ['3M 5d 7M', '大七降五'],
+  'maj7#11': ['3M 5P 7M 11A', '大七升十一'],
+  maj7sus4: ['4P 5P 7M', '大七挂四'],
+  '7sus2': ['2M 5P 7m', '属七挂二'],
+  '7no3': ['5P 7m', '属七省三'],
+  '7no5': ['3M 7m', '属七省五'],
+  maj7no5: ['3M 7M', '大七省五'],
+  m7no5: ['3m 7m', '小七省五'],
+  mMaj9: ['3m 5P 7M 9M', '小大九'],
+  m9b5: ['3m 5d 7m 9M', '小九降五'],
+  '9b5': ['3M 5d 7m 9M', '属九降五'],
+  '9#5': ['3M 5A 7m 9M', '属九升五'],
+  '7b5b9': ['3M 5d 7m 9m', '属七降五降九'],
+  '7#5b9': ['3M 5A 7m 9m', '属七升五降九'],
+  '7b5#9': ['3M 5d 7m 9A', '属七降五升九'],
+  '7#5#9': ['3M 5A 7m 9A', '属七升五升九'],
+  '7b9sus4': ['4P 5P 7m 9m', '属七降九挂四'],
+  '7b9b13': ['3M 7m 9m 13m', '属七降九降十三（省五）'],
+  '7#9b13': ['3M 7m 9A 13m', '属七升九降十三（省五）'],
+  '13b9': ['3M 5P 7m 9m 11P 13M', '属十三降九'],
+  '9#11': ['3M 5P 7m 9M 11A', '属九升十一'],
+}
+for (const [q, [formula]] of Object.entries(additions)) qualities[q] = formula
+export const aliases: Record<string, string> = {
+  maj: '',
+  M: '',
+  min: 'm',
+  '-': 'm',
+  '+': 'aug',
+  '°': 'dim',
+  o: 'dim',
+  '°7': 'dim7',
+  o7: 'dim7',
+  sus: 'sus4',
+  ø: 'm7b5',
+  ø7: 'm7b5',
+  Δ: 'maj7',
+  '△7': 'maj7',
+  Δ7: 'maj7',
+  M7: 'maj7',
+  min7: 'm7',
+  '-7': 'm7',
+  mM7: 'mMaj7',
+  mΔ7: 'mMaj7',
+  M9: 'maj9',
+  '+7': '7#5',
+  '6/9': '69',
+  'm6/9': 'm69',
+  '7omit5': '7no5',
+  '7omit3': '7no3',
+}
 const letters = 'CDEFGAB'
 function pitch(x: string, k: string) {
   const s = scale(k)
-  if (/^[A-G][#b]?$/.test(x)) {
+  if (/^[A-G](?:#{1,3}|b{1,3})?$/.test(x)) {
     const idx = (letters.indexOf(x[0]) - letters.indexOf(k[0]) + 7) % 7
     const d = mod(pc(x) - pc(s[idx]) + 6) - 6
     return { n: x, d: (d < 0 ? 'b' : '#').repeat(Math.abs(d)) + (idx + 1) }
@@ -63,11 +120,16 @@ function pitch(x: string, k: string) {
   }
 }
 export function chord(token: string, k: string) {
-  const m = token.match(/^([A-G][#b]?|(?:bb|##|#|b)?[1-7])([^/]*)(?:\/(.+))?$/)
+  token = token
+    .replaceAll('♭', 'b')
+    .replaceAll('♯', '#')
+    .replace(/[(),]/g, '')
+    .replace(/6\/9(?=$|\/)/, '69')
+  const m = token.match(/^([A-G](?:#{1,3}|b{1,3})?|(?:bb|##|#|b)?[1-7])([^/]*)(?:\/(.+))?$/)
   if (!m) throw Error('无法识别 ' + token + '，请用 E、C#m 或 6m 等写法')
   const root = pitch(m[1], k),
     bass = m[3] ? pitch(m[3], k) : root
-  const q = m[2] === '°' ? 'dim' : m[2] === 'sus' ? 'sus4' : m[2]
+  const q = Object.hasOwn(aliases, m[2]) ? aliases[m[2]] : m[2]
   if (!Object.hasOwn(qualities, q)) throw Error('暂不支持和弦 ' + token)
   const intervals = ('1P ' + qualities[q]).split(' ')
   const notes = intervals.map((i) => Note.transpose(root.n, i))

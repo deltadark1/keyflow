@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { keys, chord } from './theory'
+import { type Attempt, type Seed, topics, scope } from './practice'
+import { parseSheet, roots } from './library'
 import { scales } from './rotation'
 export const today = () => new Date().toLocaleDateString('sv-SE')
 export type Question = {
@@ -29,7 +31,11 @@ export type Log = {
   song: string
   pass: boolean
 }
+type Run = { deck: Seed[]; cursor: number; limit: number; right: number; slow: number }
 const blank = {
+  attempts: [] as Attempt[],
+  stars: [] as string[],
+  run: null as Run | null,
   results: [] as Result[],
   logs: [] as Log[],
   due: {} as Record<string, { q: Question; at: number; n: number }>,
@@ -51,9 +57,50 @@ const blank = {
   key: 'E',
 }
 export type Data = typeof blank
-const id = 'keyflow.1'
+const id = 'keyflow.preview.2'
 export function decode(raw: string): Data {
-  const x = JSON.parse(raw)
+  const x = { attempts: [], stars: [], run: null, ...JSON.parse(raw) }
+  function valid(v: Seed) {
+    if (
+      ![v.t, v.d, v.i, v.j].every((a) => Number.isSafeInteger(a) && a >= 0) ||
+      !topics[v.t]?.[v.d + 2] ||
+      !roots.includes(v.k) ||
+      v.j > 9999
+    )
+      return false
+    const list = scope(v.t, v.d)
+    if (
+      (v.typed != null && typeof v.typed !== 'boolean') ||
+      (v.limit != null && !Number.isFinite(v.limit))
+    )
+      return false
+    if (list.length && v.i >= list.length) return false
+    if (v.line !== undefined) {
+      if (v.t !== 6) return false
+      parseSheet(v.line, v.k)
+    }
+    return true
+  }
+  if (
+    !Array.isArray(x.attempts) ||
+    !x.attempts.every(
+      (a: Attempt) =>
+        valid(a) &&
+        typeof a.date === 'string' &&
+        typeof a.ok === 'boolean' &&
+        typeof a.slow === 'boolean' &&
+        [a.ms, a.at, a.stage].every(Number.isFinite),
+    ) ||
+    !Array.isArray(x.stars) ||
+    !x.stars.every((s: unknown) => typeof s === 'string') ||
+    (x.run !== null &&
+      (!Array.isArray(x.run.deck) ||
+        !x.run.deck.every(valid) ||
+        !Number.isInteger(x.run.cursor) ||
+        !x.run.deck[x.run.cursor] ||
+        ![x.run.limit, x.run.right, x.run.slow].every(Number.isFinite)))
+  )
+    throw Error('无效的专项记录')
   function check(a: any, b: any): boolean {
     if (Array.isArray(b)) return Array.isArray(a) && (!b.length || a.every((v) => check(v, b[0])))
     if (b && typeof b === 'object')
@@ -62,11 +109,15 @@ export function decode(raw: string): Data {
   }
   const q = { k: '', kind: '', d: '' }
   if (
-    !check(x, {
-      ...blank,
-      results: [{ ...q, ok: true, ms: 0, date: '' }],
-      logs: [{ date: '', k: '', pattern: 0, lesson: 0, song: '', pass: true }],
-    }) ||
+    !check(
+      { ...x, run: undefined },
+      {
+        ...blank,
+        run: undefined,
+        results: [{ ...q, ok: true, ms: 0, date: '' }],
+        logs: [{ date: '', k: '', pattern: 0, lesson: 0, song: '', pass: true }],
+      },
+    ) ||
     !Object.values(x.due).every((v) => check(v, { q, at: 0, n: 0 })) ||
     !Object.values(x.tasks).every((a) => check(a, [1])) ||
     !Object.values(x.seconds).every((n) => typeof n === 'number') ||

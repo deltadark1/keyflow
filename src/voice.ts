@@ -36,6 +36,8 @@ export function playable(c: Chord) {
     '13sus4': [7],
     'maj9#11': [7],
     '13#11': [7, 14],
+    '13b9': [7, 17],
+    '9#11': [7],
   }
   const skipped = omit[c.q] || []
   return {
