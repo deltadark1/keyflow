@@ -943,3 +943,53 @@
 .kf .atlas .row input {
   min-width: 0;
 }
+.pairScore,
+.listenChoices {
+  display: flex;
+  gap: 6px;
+}
+.pairScore {
+  overflow: auto;
+  max-width: 100%;
+  padding-bottom: 4px;
+}
+.pairColumn {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 72px;
+}
+.pairColumn button,
+.listenChoices button {
+  display: grid;
+  gap: 3px;
+  padding: 8px 5px;
+  background: #f0f2ed;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pairColumn small,
+.listenChoices button {
+  font-size: 12px;
+}
+.listenChoices button {
+  flex: 1;
+  min-width: 0;
+}
+.listenChoices b {
+  font-size: 15px;
+}
+.pairColumn .modified {
+  background: #fff2dc;
+  border-color: #ecae62;
+}
+.pairColumn [aria-pressed='true'],
+.listenChoices [aria-pressed='true'] {
+  background: #174e42;
+  color: white;
+}
+.pairColumn [aria-pressed='true'] small {
+  color: #dbf1ec;
+}

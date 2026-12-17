@@ -1,4 +1,4 @@
-> **0.2.0-preview.3 本地试用分支**　打开 `preview/Keyflow.html`。从源码生成请用 `npm run preview:local`。参阅[预览版指南](docs/preview.md)。下方在线链接及原有发布说明适用于稳定版本。
+> **0.2.0-preview.4 本地试用分支**　打开 `preview/Keyflow.html`。从源码生成请用 `npm run preview:local`。参阅[预览版指南](docs/preview.md)。下方在线链接及原有发布说明适用于稳定版本。
 
 <div align="center">
 

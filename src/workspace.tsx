@@ -275,7 +275,7 @@ function Today() {
     <>
       <div className="spread">
         <div>
-          <span className="eyeline">KEYFLOW　/　0.2 预览版 3</span>
+          <span className="eyeline">KEYFLOW　/　0.2 预览版 4</span>
           <h1>今天练点什么？</h1>
         </div>
         <button className="soft" onClick={() => go({ page: 'home' })}>

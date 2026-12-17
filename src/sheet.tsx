@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNav } from './nav'
 import { Header, Select, Tonic, useBegin } from './controls'
 import { useData, save, type Arrangement } from './store'
@@ -43,7 +43,10 @@ import { chartModes, chartTopics, span } from './practice'
 import { tips } from './training'
 
 type SheetState = { input: string; k: string; id: number }
-let draft: SheetState | undefined
+type Original = SheetState & { arrangement: Arrangement }
+type Snapshot = { doc: SheetState; original?: Original; arrangement: Arrangement }
+type Side = '原谱' | '实验版' | '候选'
+let draft: Snapshot | undefined
 const operations = ['追加', '插入', '替换']
 const tabs = ['构成', '转位', '色彩', '分解', '功能']
 const label = (m: number, c: Chord) => c.notes.find((n) => pc(n) === m % 12) ?? keys[m % 12]
@@ -51,19 +54,18 @@ export function Sheet() {
   const { route, go } = useNav(),
     { scores } = useData(),
     begin = useBegin()
+  const cache = route.chart ? undefined : draft
   const [doc, setDoc] = useState<SheetState>(() =>
     route.chart
       ? { input: route.chart, k: route.k ?? 'C', id: route.step ?? 0 }
-      : (draft ?? { input: 'C G/B Am F', k: 'C', id: 0 }),
+      : (cache?.doc ?? { input: 'C G/B Am F', k: 'C', id: 0 }),
   )
   const { input, k, id } = doc
   const [panel, show] = useState(-1),
     [settings, configure] = useState(false),
     [more, expand] = useState(-1)
   const [to, Z] = useState('D'),
-    [history, undo] = useState<
-      { doc: SheetState; original?: SheetState; arrangement: Arrangement }[]
-    >([]),
+    [history, undo] = useState<Snapshot[]>([]),
     [op, O] = useState(0),
     [root, R] = useState(0),
     [quality, Q] = useState(0),
@@ -72,16 +74,18 @@ export function Sheet() {
     [title, N] = useState(''),
     [saved, S] = useState(''),
     [group, G] = useState(0),
-    [open, W] = useState(false),
-    [auto, A] = useState(true),
-    [picks, P] = useState<Record<number, number>>({}),
-    [mode, M] = useState(1),
-    [color, C] = useState(''),
-    [original, B] = useState<SheetState>()
+    [open, W] = useState(cache?.arrangement.open ?? false),
+    [auto, A] = useState(cache?.arrangement.auto ?? true),
+    [picks, P] = useState<Record<number, number>>(cache?.arrangement.picks ?? {}),
+    [mode, M] = useState(cache?.arrangement.mode ?? 1),
+    [colors, choose] = useState<Record<number, string>>({}),
+    [side, listen] = useState<Side>(cache?.original ? '实验版' : '原谱'),
+    [original, B] = useState<Original | undefined>(cache?.original)
+  const sourceInput = original?.input ?? input
   useEffect(() => {
-    if (!route.chart) draft = doc
-  }, [doc, route.chart])
-  const player = usePlayer(JSON.stringify([input, k, tab, open, auto, mode, color]))
+    if (!route.chart) draft = { doc, original, arrangement: { open, auto, picks, mode } }
+  }, [doc, route.chart, original, open, auto, picks, mode])
+  const player = usePlayer(JSON.stringify([input, k, tab, open, auto, mode]))
   const arrangement = { open, auto, picks, mode }
   function arrange(next?: Arrangement) {
     P(next?.picks ?? {})
@@ -91,14 +95,23 @@ export function Sheet() {
   }
   function remember() {
     undo((h) => [...h.slice(-39), { doc, original, arrangement }])
-    if (!original) B(doc)
+    if (!original) B({ ...doc, arrangement })
+    listen('实验版')
     S('')
   }
   function write(next: SheetState, experiment = false) {
     remember()
+    player.clear()
+    choose((prev) => {
+      if (!experiment) return {}
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
     setDoc(next)
     S('')
     if (!experiment) {
+      listen('原谱')
       B(undefined)
       arrange()
     }
@@ -114,7 +127,7 @@ export function Sheet() {
     msg = (e as Error).message
   }
   function change(action: string, v = '') {
-    const text = edit(input, id, action, v)
+    const text = edit(sourceInput, id, action, v)
     const pos =
       action === '追加'
         ? cs.length
@@ -141,43 +154,89 @@ export function Sheet() {
     S('已另存 ' + name)
     N('')
   }
-  const voicings = shapes(cs, auto, open, picks),
-    base = cs[id],
-    frame = cs[player.frame?.index ?? -1] ? player.frame : undefined,
-    index = frame?.index ?? id,
-    c = frame?.chord ?? cs[index],
-    shape = frame?.shape ?? voicings[index]
-  const colorChoices =
-    base && tab === 2 ? families.filter((q) => q !== base.q).map((q) => colorInfo(base, q, k)) : []
-  const changes = colorChoices.find((a) => a.x.q === color) ?? colorChoices[0]
-  const proposed = changes && cs.map((x, i) => (i === id ? changes.x : x))
+  const source = original ? parseSheet(sourceInput, k) : cs
+  const base = cs[id],
+    origin = source[id]
+  const voicings = shapes(cs, auto, open, picks)
   const suggestion = base && id ? nearest(voicings[id - 1], options(base, open)) : 0
-  const previous = original ? parseSheet(original.input, original.k) : []
-  function track(list: Chord[], name: string, pattern = 0, only?: number) {
+  function track(list: Chord[], version: string, pattern = 0, settings = arrangement) {
     return sequence(
       list,
-      shapes(
-        list,
-        name === '原谱' ? false : auto,
-        name === '原谱' ? false : open,
-        name === '原谱' ? {} : picks,
-      ),
+      shapes(list, settings.auto, settings.open, settings.picks),
       pattern,
-      name,
-      only,
+      version,
     )
   }
-  const normal = track(cs, '当前')
+  const normal = track(cs, original ? '实验版' : '原谱')
   const seq = track(cs, '分解', mode)
-  const preview = changes && track(proposed, '候选')
-  const raw = track(previous, '原谱')
+  const raw = track(source, '原谱', 0, original?.arrangement)
+  const colorChoices =
+    origin && tab === 2
+      ? families.filter((q) => q !== origin.q).map((q) => colorInfo(origin, q, k))
+      : []
+  const changes =
+    colorChoices.find((a) => a.x.q === (colors[id] ?? base.q)) ??
+    colorChoices.find((a) => a.x.q === (base?.q === 'm' ? 'm7' : base?.q === '7' ? '9' : 'add9')) ??
+    colorChoices[0]
+  function candidate(x: Chord) {
+    return track(
+      cs.map((v, i) => (i === id ? x : v)),
+      '候选',
+    )
+  }
+  const preview = changes && candidate(changes.x)
+  const still =
+    tab !== 2
+      ? normal[id]
+      : side === '候选' && preview
+        ? preview[id]
+        : side === '原谱'
+          ? raw[id]
+          : normal[id]
+  const frame = cs[player.frame?.index ?? -1] ? player.frame : undefined
+  const index = frame?.index ?? id,
+    c = frame?.chord ?? still?.chord!,
+    shape = frame?.shape ?? still?.shape!
+  const version = frame?.version || still?.version
+  const pairs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = pairs.current
+    const cell = strip?.children[index]
+    if (!strip || !cell) return
+    const bounds = strip.getBoundingClientRect()
+    const { left, right } = cell.getBoundingClientRect()
+    if (left < bounds.left) strip.scrollLeft += left - bounds.left
+    else if (right > bounds.right) strip.scrollLeft += right - bounds.right
+  }, [index, tab, original])
+  function hear(next: Side, i = id) {
+    listen(next)
+    if (i !== id) setDoc({ ...doc, id: i })
+    player.start([(next === '原谱' ? raw : next === '候选' ? preview : normal)[i]])
+  }
+  function auditionColor(q: string) {
+    const next = colorChoices.find((a) => a.x.q === q)!
+    choose((prev) => ({ ...prev, [id]: q }))
+    listen('候选')
+    player.start([candidate(next.x)[id]])
+  }
+  function restore() {
+    if (!original) return
+    write({ input: sourceInput, k, id })
+    arrange(original.arrangement)
+  }
+  function revertSlot() {
+    if (!original) return
+    const remaining = cs.some((x, i) => i !== id && x.name !== source[i].name)
+    if (!remaining && JSON.stringify(original.arrangement) === JSON.stringify(arrangement))
+      return restore()
+    write({ ...doc, input: remaining ? edit(input, id, '替换', origin.name) : sourceInput }, true)
+  }
   const groups = ['全部', ...new Set(progressions.map((p) => p.group))]
   const visible = progressions.filter((p) => !group || p.group === groups[group])
   const canAdd = !msg && (!cs.length || op === 2 || cs.length < 64)
   const symbols = cs.map((x) => numberSymbol(x)).join(' ')
   function jump(i: number) {
-    setDoc({ ...doc, id: i })
-    player.start([normal[i]])
+    hear(tab === 2 && side === '原谱' ? '原谱' : original ? '实验版' : '原谱', i)
   }
   function practice(a: number) {
     begin(
@@ -222,7 +281,7 @@ export function Sheet() {
         {settings && (
           <div className="exampleBox">
             <div className="fields keyRow">
-              <Tonic k={k} set={(key) => write({ ...doc, k: key })} />
+              <Tonic k={k} set={(key) => write({ ...doc, input: sourceInput, k: key })} />
               <Select name="移至" items={roots} val={roots.indexOf(to)} set={(i) => Z(roots[i])} />
             </div>
             <small>改主音会重新解释数字谱。移调结果保留低音关系。</small>
@@ -230,11 +289,12 @@ export function Sheet() {
           </div>
         )}
         <div className="stack editSheet" hidden={panel !== 0}>
+          {original && <small>修改原谱会重开实验。需要保留修改时，请先点「另存实验版」。</small>}
           <textarea
             rows={2}
             aria-label="粘贴和弦谱"
             placeholder="粘贴和弦，空格分隔，竖线分小节"
-            value={input}
+            value={sourceInput}
             onChange={(e) => load(e.target.value)}
           />
           <div className="row wrap editActions">
@@ -246,9 +306,12 @@ export function Sheet() {
               disabled={!history.length}
               onClick={() => {
                 const prior = history.at(-1)!
+                player.clear()
                 setDoc(prior.doc)
                 undo(history.slice(0, -1))
                 arrange(prior.arrangement)
+                choose({})
+                listen(prior.original ? '实验版' : '原谱')
                 B(prior.original)
                 S('')
               }}
@@ -380,21 +443,44 @@ export function Sheet() {
         {msg && <p role="alert">{msg}</p>}
         {base && (
           <>
-            <div className="chips score">
-              {cs.map((x, i) => (
-                <button
-                  key={i}
-                  className={index === i ? 'sel' : ''}
-                  onClick={() => {
-                    setDoc({ ...doc, id: i })
-                    player.start([normal[i]])
-                  }}
-                >
-                  {i === index ? c.name : x.name}
-                  <small>{numberSymbol(i === index ? c : x)}</small>
-                </button>
-              ))}
-            </div>
+            {tab === 2 && original ? (
+              <div ref={pairs} className="pairScore" aria-label="原谱与实验版">
+                {source.map((x, i) => (
+                  <div key={i} className="pairColumn">
+                    {[x, cs[i]].map((v, j) => {
+                      const row = j ? '实验版' : '原谱'
+                      return (
+                        <button
+                          key={row}
+                          aria-label={row + '第' + (i + 1) + '格 ' + v.name}
+                          aria-pressed={index === i && version === row}
+                          className={j && v.name !== x.name ? 'modified' : ''}
+                          onClick={() => hear(row, i)}
+                        >
+                          <small>
+                            {row} · {i + 1}
+                          </small>
+                          <b>{v.name}</b>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="chips score">
+                {cs.map((x, i) => (
+                  <button
+                    key={i}
+                    className={index === i ? 'sel' : ''}
+                    onClick={() => hear(original ? '实验版' : '原谱', i)}
+                  >
+                    {x.name}
+                    <small>{numberSymbol(x)}</small>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row playerRow">
               <button
                 className="soft"
@@ -404,7 +490,7 @@ export function Sheet() {
                 ‹
               </button>
               <button className="primary" onClick={() => player.start(normal)}>
-                试听整段
+                {original ? '试听实验整段' : '试听整段'}
               </button>
               <button
                 className="soft"
@@ -414,7 +500,7 @@ export function Sheet() {
                 ›
               </button>
               <button className="soft" onClick={saveScore}>
-                另存方案
+                {original ? '另存实验版' : '另存方案'}
               </button>
             </div>
             {saved && <small role="status">{saved}</small>}
@@ -425,7 +511,7 @@ export function Sheet() {
                   {c.name}　<small>{bassLabel(c)}</small>
                 </h2>
                 <small>
-                  {frame?.version} 第 {index + 1} 格 · 低音 {c.bass}
+                  {version} 第 {index + 1} 格 · 低音 {c.bass}
                 </small>
               </div>
               <b>
@@ -439,13 +525,20 @@ export function Sheet() {
                 names={[...c.notes, c.bass]}
                 bass={36 + pc(c.bass)}
                 live={player.live}
-                added={index === id ? changes?.added.map(pc) : undefined}
-                removed={index === id ? changes?.removed.map(pc) : undefined}
+                added={index === id && version === '候选' ? changes?.added.map(pc) : undefined}
+                removed={index === id && version === '候选' ? changes?.removed.map(pc) : undefined}
               />
             </div>
             <div className="chips">
               {tabs.map((x, i) => (
-                <button key={x} className={tab === i ? 'sel' : ''} onClick={() => T(i)}>
+                <button
+                  key={x}
+                  className={tab === i ? 'sel' : ''}
+                  onClick={() => {
+                    T(i)
+                    listen(original ? '实验版' : '原谱')
+                  }}
+                >
                   {x}
                 </button>
               ))}
@@ -579,14 +672,29 @@ export function Sheet() {
             )}
             {tab === 2 && changes && (
               <>
-                <p>先听 A，再听 B。绿框标出新增音，虚线框标出移除音。按旋律选用，听感仅供参考。</p>
+                <div className="listenChoices">
+                  <button aria-pressed={version === '原谱'} onClick={() => hear('原谱')}>
+                    听原谱<b>{origin.name}</b>
+                  </button>
+                  {original && (
+                    <button aria-pressed={version === '实验版'} onClick={() => hear('实验版')}>
+                      听实验版<b>{base.name}</b>
+                    </button>
+                  )}
+                  <button aria-pressed={version === '候选'} onClick={() => hear('候选')}>
+                    听候选<b>{changes.x.name}</b>
+                  </button>
+                </div>
                 <label className="field">
                   选择色彩
                   <select
                     aria-label="选择色彩"
-                    value={changes.x.q}
-                    onChange={(e) => C(e.target.value)}
+                    value={colors[id] ?? (base.q === origin.q ? 'suggestion' : base.q)}
+                    onChange={(e) => auditionColor(e.target.value)}
                   >
+                    <option value="suggestion" disabled>
+                      试试 {changes.x.name} · 选择即试听
+                    </option>
                     {['常用推荐', '其他色彩', '功能可能改变', '高级探索'].map((g) => (
                       <optgroup key={g} label={g}>
                         {colorChoices
@@ -600,24 +708,27 @@ export function Sheet() {
                     ))}
                   </select>
                 </label>
+                <small>换色彩即试听，应用前不改谱。听候选时绿框为新增音，虚线为移除音。</small>
                 <b>
-                  {base.name} → {changes.x.name}　+ {changes.added.join(' ') || '无'}　−{' '}
+                  {origin.name} → {changes.x.name}　+ {changes.added.join(' ') || '无'}　−{' '}
                   {changes.removed.join(' ') || '无'}
                 </b>
                 <p>
                   {changes.group} · {changes.tip}
                 </p>
                 <div className="chips">
-                  <button onClick={() => player.start([normal[id], preview[id]])}>A/B 对比</button>
+                  <button onClick={() => player.start([raw[id], preview[id]])}>A/B 对比</button>
                   <button onClick={() => player.start(preview)}>放回整段听</button>
                   <button
                     className="sel"
-                    onClick={() => {
+                    disabled={changes.x.name === base.name}
+                    onClick={() =>
                       write({ ...doc, input: edit(input, id, '替换', changes.x.name) }, true)
-                    }}
+                    }
                   >
-                    应用到实验版
+                    {changes.x.name === base.name ? '已应用' : '应用到实验版'}
                   </button>
+                  {origin.name !== base.name && <button onClick={revertSlot}>还原本格</button>}
                 </div>
               </>
             )}
@@ -665,16 +776,20 @@ export function Sheet() {
             )}
             {original && (
               <div className="stack experiment">
-                <h3>和声实验</h3>
-                <p>原谱　{original.input}</p>
+                <h3>整段对比</h3>
                 <p>
-                  实验　{input} · {open ? '开放' : '密集'} · {auto ? '就近连接' : '按选定排列'}
+                  实验版 · {open ? '开放' : '密集'} · {auto ? '就近连接' : '按选定排列'}
                 </p>
+                {tab !== 2 && (
+                  <button className="soft" onClick={() => T(2)}>
+                    逐格试听原谱与实验版
+                  </button>
+                )}
                 <div className="chips">
                   <button onClick={() => player.start(raw)}>试听原版</button>
                   <button onClick={() => player.start(normal)}>试听新版</button>
                   <button onClick={() => player.start([...raw, ...normal])}>交替对比</button>
-                  <button onClick={() => write(original)}>恢复原谱</button>
+                  <button onClick={restore}>恢复原谱</button>
                 </div>
               </div>
             )}
