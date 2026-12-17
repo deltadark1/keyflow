@@ -60,7 +60,7 @@ export function stop() {
   }
 }
 export function play(
-  events: Event[],
+  events: Pick<Event, 'm' | 'at' | 'len' | 'gain'>[],
   start: number,
   end: number,
   bpm: number,

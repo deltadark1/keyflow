@@ -12,7 +12,7 @@ p.on('pageerror', (e) => {
   errors.push(e)
 })
 p.setDefaultTimeout(3000)
-const click = async (t) => p.getByText(t, { exact: true }).first().tap()
+const click = async (t) => p.getByText(t, { exact: true }).filter({ visible: true }).first().tap()
 const btn = async (name) => p.getByRole('button', { name, exact: true }).first().tap()
 const check = async () =>
   assert.ok(
@@ -86,7 +86,7 @@ try {
   await click('练这个')
   await p.getByLabel('训练方向').selectOption({ label: '点出全部音' })
   await click('开始训练 · 5 题')
-  await p.getByText('F#m7b5 · 点出全部组成音，不限顺序').waitFor()
+  await p.getByRole('heading', { name: 'F#m7b5 · 点出全部组成音，不限顺序' }).waitFor()
   for (const key of ['F#4', 'A4', 'C4', 'E4']) await btn(key)
   await p.getByText(/提交 ·/).tap()
   await p.locator('.feedback.yes').waitFor()
@@ -102,12 +102,12 @@ try {
     await p.getByText('进入专项', { exact: true }).nth(t).tap()
     await p.getByLabel('训练方向').selectOption({ label: '混合方向' })
     await click('开始训练 · 5 题')
-    await p.locator('.exercise h2').waitFor()
+    await p.locator('.exercise:visible h2').waitFor()
     await check()
     await btn('专项')
   }
   await click('按目标学习')
-  await p.locator('summary').first().tap()
+  await p.locator('summary:visible').filter({ hasText: '分步讲解' }).first().tap()
   await click('逐音听')
   await check()
   await btn('字典')

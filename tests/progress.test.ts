@@ -42,6 +42,9 @@ test('复习间隔、重新出错、学习日幂等与备份', async () => {
     delete old.attempts
     delete old.stars
     delete old.run
+    delete old.plan
+    delete old.scores
+    delete old.recommended
     assert.deepEqual(decode(JSON.stringify(old)), get())
     assert.ok(!memory.has('keyflow.1'))
     assert.deepEqual(decode(raw), get())

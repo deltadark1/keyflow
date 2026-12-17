@@ -1,10 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronLeft, X } from 'lucide-react'
 import { audition } from './audio'
-import { keys, mod } from './theory'
+import { keys, mod, pc } from './theory'
 export function Piano({
   lo = 48,
   hi = 72,
+  sounding = [],
+  bass = [],
+  added = [],
+  removed = [],
+  names = [],
   left = [],
   right = [],
   tap,
@@ -14,6 +19,11 @@ export function Piano({
 }: {
   lo?: number
   hi?: number
+  sounding?: number[]
+  bass?: number[]
+  added?: number[]
+  removed?: number[]
+  names?: string[]
   left?: number[]
   right?: number[]
   tap?: (m: number) => void
@@ -48,7 +58,10 @@ export function Piano({
             className={
               (b ? 'black ' : 'white ') +
               (left.includes(a) ? 'leftKey ' : right.includes(a) ? 'rightKey ' : '') +
-              (press.includes(m) ? 'pressed' : '')
+              (bass.includes(a) ? 'bassKey ' : '') +
+              (added.includes(mod(m)) ? 'added ' : '') +
+              (removed.includes(mod(m)) ? 'removed ' : '') +
+              (press.includes(m) || sounding.includes(m) ? 'pressed' : '')
             }
             style={{ width: ((b ? 0.64 : 1) * 100) / whites + '%', left: (x * 100) / whites + '%' }}
             onPointerDown={(e) => {
@@ -58,7 +71,18 @@ export function Piano({
               if (e.detail === 0) hit()
             }}
           >
-            {!hide && !b && (mod(m) === 0 ? n : n[0])}
+            {!hide &&
+              (names.find((x) => pc(x) === mod(m)) ??
+                (b
+                  ? sounding.includes(m) ||
+                    left.includes(a) ||
+                    right.includes(a) ||
+                    bass.includes(a)
+                    ? n.slice(0, -1)
+                    : ''
+                  : mod(m) === 0
+                    ? n
+                    : n[0]))}
           </button>
         )
       })}

@@ -2,6 +2,10 @@ import { createContext, useContext } from 'react'
 import type { Song } from './store'
 export type Route = {
   page: string
+  step?: number
+  bass?: string
+  songKey?: string
+  source?: string
   topic?: number
   direction?: number
   item?: number

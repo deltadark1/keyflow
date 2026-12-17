@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useState, useEffect } from 'react'
+import { Activity as Screen, useLayoutEffect, useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   House,
@@ -41,6 +41,7 @@ import { Profile, Plan, Teacher } from './profile'
 import { Navigation, useNav, type Route } from './nav'
 import { Title, Piano as Keys } from './ui'
 import './style.css'
+import { stop as stopAudio } from './audio'
 import { Workspace, modern } from './workspace'
 import './workspace.css'
 const classicTabs = [
@@ -334,17 +335,49 @@ function App() {
     [topic, C] = useState('')
   const route = history.at(-1)!,
     page = route.page
-  function nav(next: Route[]) {
+  const scroll = useRef(new WeakMap<Route, number>())
+  const [epoch, reset] = useState(0)
+  function show(next: Route[]) {
+    stopAudio()
+    scroll.current.set(route, window.scrollY)
     M('')
     C('')
     set(next)
-    window.scrollTo(0, 0)
+  }
+  useLayoutEffect(() => {
+    window.scrollTo(0, scroll.current.get(route) ?? 0)
+    const onBack = (e: PopStateEvent) => {
+      const depth = e.state?.keyflowDepth ?? 1
+      if (history.length > 1) {
+        const nextDepth = Math.min(history.length - 1, Math.max(1, depth))
+        show(history.slice(0, nextDepth))
+        if (depth !== nextDepth) window.history.replaceState({ keyflowDepth: nextDepth }, '')
+      }
+    }
+    window.addEventListener('popstate', onBack)
+    return () => window.removeEventListener('popstate', onBack)
+  }, [history])
+  useLayoutEffect(() => {
+    window.history.scrollRestoration = 'manual'
+    window.history.replaceState({ keyflowDepth: 1 }, '')
+  }, [])
+  function nav(next: Route[]) {
+    const root = modern.includes(next[0].page) ? 'today' : 'home'
+    const stack = next[0].page === root ? next : [{ page: root }, ...next]
+    if (history.length === 1 && stack.length === 2)
+      window.history.pushState({ keyflowDepth: 2 }, '')
+    else window.history.replaceState({ keyflowDepth: stack.length }, '')
+    reset((x) => x + 1)
+    show(stack)
   }
   function go(x: Route) {
-    nav([...history, x])
+    if (x.page === 'today') return nav([x])
+    window.history.pushState({ keyflowDepth: history.length + 1 }, '')
+    show([...history, x])
   }
   function back() {
-    nav(history.length > 1 ? history.slice(0, -1) : [{ page: 'home' }])
+    if (history.length > 1) window.history.back()
+    else nav([{ page: modern.includes(page) ? 'today' : 'home' }])
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -411,25 +444,40 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="shell" key={history.length + page}>
-        {fresh ? (
-          <Workspace />
-        ) : page === 'home' ? (
-          <Home />
-        ) : page === 'lab' ? (
-          <Lab />
-        ) : page === 'study' ? (
-          <Study />
-        ) : page === 'quiz' ? (
-          <Quiz />
-        ) : page === 'band' ? (
-          <Band />
-        ) : page === 'me' ? (
-          <Profile />
-        ) : (
-          <Train />
-        )}
-      </main>
+      {history.map(
+        (entry, index) =>
+          modern.includes(entry.page) && (
+            <Screen
+              key={epoch + '-' + index + entry.page}
+              mode={entry === route ? 'visible' : 'hidden'}
+            >
+              <Navigation.Provider value={{ route: entry, go, back, context: C, modal: M }}>
+                <main className="shell">
+                  <Workspace />
+                </main>
+              </Navigation.Provider>
+            </Screen>
+          ),
+      )}
+      {!fresh && (
+        <main className="shell" key={history.length + page}>
+          {page === 'home' ? (
+            <Home />
+          ) : page === 'lab' ? (
+            <Lab />
+          ) : page === 'study' ? (
+            <Study />
+          ) : page === 'quiz' ? (
+            <Quiz />
+          ) : page === 'band' ? (
+            <Band />
+          ) : page === 'me' ? (
+            <Profile />
+          ) : (
+            <Train />
+          )}
+        </main>
+      )}
       {modal === 'teacher' && (
         <Teacher topic={topic || tabs.find((x) => x[0] === current)?.[1] || ''} />
       )}

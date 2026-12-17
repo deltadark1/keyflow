@@ -426,3 +426,202 @@
     letter-spacing: 0.5px;
   }
 }
+.kf .piano button.black {
+  font-size: 9px;
+  padding-bottom: 6px;
+  color: white;
+}
+.kf .piano button.leftKey {
+  background: #75d5ad;
+  color: #102e23;
+}
+.kf .piano button.rightKey {
+  background: #ffa16c;
+  color: #381d0f;
+}
+.kf .piano button.bassKey {
+  background: #76b7ff;
+  color: #10233b;
+}
+.kf .piano button.pressed {
+  background: #ffe45b;
+  color: #312500;
+}
+.kf .piano button.added {
+  outline: 2px solid #159861;
+  outline-offset: -3px;
+}
+.kf .piano button.removed {
+  outline: 2px dashed #ab2844;
+  outline-offset: -3px;
+}
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.legend span:before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #53c593;
+  margin-right: 4px;
+}
+.legend span:nth-child(2):before {
+  background: #ff9457;
+}
+.legend span:nth-child(3):before {
+  background: #62a5ef;
+}
+.legend span:last-child:before {
+  background: #ffdb19;
+}
+.topicStats {
+  display: grid;
+  gap: 3px;
+}
+.kf .topicStats details {
+  font-size: 13px;
+  padding: 5px 0 0;
+  border: none;
+}
+.topicStats span {
+  display: inline-block;
+}
+.kf .help,
+.experiment {
+  background: #edf5ef;
+  border-radius: 14px;
+  padding: 16px;
+}
+.kf .reader,
+.kf .reader .stack {
+  gap: 10px;
+}
+.kf .reader textarea {
+  min-height: 54px;
+  height: 60px;
+}
+.kf .transport select {
+  width: auto;
+  padding: 8px;
+  font-size: 14px;
+}
+.kf .monitor {
+  background: #fff;
+  position: sticky;
+  top: 70px;
+  z-index: 2;
+  padding: 8px 0;
+  border-block: 1px solid var(--line);
+}
+.kf .reader .score button {
+  display: grid;
+  gap: 0;
+  padding: 6px 12px;
+}
+.reader .score {
+  max-height: 170px;
+  overflow: auto;
+}
+.retained {
+  color: #14523a;
+  text-decoration: underline 3px #62bf92;
+  text-underline-offset: 4px;
+}
+.analysisLine {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.kf .reader .field {
+  min-width: 0;
+}
+.kf select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .kf .monitor {
+    top: 0;
+    gap: 4px;
+  }
+  .kf .monitor .piano {
+    height: 94px;
+  }
+  .kf .monitor .piano button {
+    font-size: 9px;
+    letter-spacing: -1px;
+  }
+  .kf .monitor .piano .black {
+    font-size: 8px;
+  }
+  .kf .legend {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .kf .reader .chips {
+    gap: 5px;
+  }
+  .kf .reader .chips button {
+    padding: 8px;
+  }
+  .kf .reader .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kf .reader .transport {
+    gap: 5px;
+  }
+  .kf .reader .transport button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+@media (max-height: 550px) {
+  .kf .monitor {
+    position: static;
+  }
+}
+.reader .keyRow .field {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.reader .keyRow select {
+  flex: 1;
+}
+.kf .reader .keyRow select {
+  padding: 8px;
+}
+.kf .reader textarea {
+  min-height: 42px;
+  height: 44px;
+  padding: 10px;
+}
+.kf .reader details {
+  padding-top: 8px;
+}
+.kf .reader .editActions button {
+  padding: 6px 12px;
+}
+.kf .reader .transport {
+  flex: 1;
+}
+.kf .reader .row:has(.transport) {
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .kf .reader {
+    padding: 12px;
+    gap: 8px;
+  }
+  .kf .reader .primary {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .kf .reader summary {
+    font-size: 14px;
+  }
+}

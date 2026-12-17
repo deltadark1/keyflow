@@ -136,7 +136,7 @@ export const routes = [
   { name: '拆解陌生和弦', ids: [1, 4, 5, 11, 10] },
   { name: '听懂和弦套路', ids: [3, 6, 9, 10, 11, 12] },
 ]
-export const invFamilies = [
+const originalInversions = [
   '',
   'm',
   'aug',
@@ -150,6 +150,10 @@ export const invFamilies = [
   'maj7#5',
 ]
 
+export const invFamilies = [
+  ...originalInversions,
+  ...families.filter((q) => !originalInversions.includes(q)),
+]
 export const span = (n: number) => Array.from({ length: n }, (_, i) => i)
 export function scope(t: number, d: number) {
   if (t === 3 || (t === 11 && d === 2)) return scales.map((s) => s[0] as string)
@@ -166,11 +170,14 @@ export type Seed = {
   k: string
   i: number
   j: number
+  chartMode?: number
   line?: string
   typed?: boolean
   limit?: number
 }
 export type Attempt = Seed & {
+  assisted?: boolean
+  duration?: number
   ok: boolean
   ms: number
   slow: boolean
@@ -198,7 +205,18 @@ export function mix<T>(a: T[]) {
   }
   return b
 }
-export function question({ t, d, k, i, j, line }: Seed): Card {
+export const chartModes = [
+  '组成音',
+  '琴键定位',
+  '低音与转位',
+  '共同音',
+  '级数转换',
+  '十二调移调',
+  '听辨',
+  '和弦补全',
+]
+export const chartTopics = [4, 4, 5, 5, 6, 8, 9, 9]
+export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
   const s = scale(k),
     v = j % 7,
     n = s[v],
@@ -220,6 +238,99 @@ export function question({ t, d, k, i, j, line }: Seed): Card {
     ask(title, ns.join(' '), [], why, { target: ns.map(pc), order })
   const major = s.join(' · '),
     names = keys.map((_, a) => keys[a])
+  if (line && chartMode !== undefined) {
+    const cs = parseSheet(line, k),
+      pos = j % cs.length,
+      c = cs[pos],
+      next = cs[(pos + 1) % cs.length]
+    const alternatives = [...cs, ...degrees.map((x) => chord(x, k))]
+    const why =
+      c.name +
+      ' = ' +
+      c.notes.join(' · ') +
+      '，低音 ' +
+      c.bass +
+      '，' +
+      k +
+      ' 调记作 ' +
+      numberSymbol(c)
+    if (chartMode === 0)
+      return ask(
+        c.name + ' 的和弦组成音（不另加低音）？',
+        c.notes.join(' '),
+        alternatives.map((x) => x.notes.join(' ')),
+        why,
+      )
+    if (chartMode === 1) return keyQ('点出 ' + c.name + ' 的和弦组成音，不另加低音', c.notes, why)
+    if (chartMode === 2) {
+      const idx = c.notes.findIndex((n) => pc(n) === pc(c.bass))
+      const labels = [
+        '非和弦低音',
+        '原位',
+        '第一转位',
+        '第二转位',
+        '第三转位',
+        '第 5 音在下',
+        '第 6 音在下',
+        '第 7 音在下',
+      ]
+      return ask(
+        c.name + ' 的低音位置？',
+        labels[idx + 1],
+        labels.slice(0, c.notes.length + 1),
+        why + '。按公式顺序对照最低音。',
+      )
+    }
+    if (chartMode === 3) {
+      const shared = c.notes.filter((n) => next.notes.some((y) => pc(y) === pc(n)))
+      return ask(
+        c.name + ' → ' + next.name + ' 共同音（按前者顺序，不含额外低音）？',
+        shared.join(' ') || '无',
+        ['无', ...c.notes, ...next.notes, c.notes.join(' ')],
+        c.notes.join(' ') + ' 对照 ' + next.notes.join(' '),
+      )
+    }
+    if (chartMode === 4)
+      return ask(
+        k + ' 调 · ' + c.name,
+        numberSymbol(c),
+        alternatives.map((x) => numberSymbol(x)),
+        why,
+      )
+    if (chartMode === 5) {
+      const lines = keys.map((key) => cs.map((x) => chord(x.degree, key).name).join(' '))
+      return ask(
+        k + ' → ' + keys[j % 12] + ' · ' + cs.map((x) => x.name).join(' '),
+        lines[j % 12],
+        lines,
+        cs.map((x) => numberSymbol(x)).join(' '),
+      )
+    }
+    if (chartMode === 6)
+      return ask(
+        k + ' 调 · 听整段，第 ' + (pos + 1) + ' 格是什么？',
+        c.name,
+        alternatives
+          .filter(
+            (x) =>
+              x.name !== c.name &&
+              !(
+                pc(x.bass) === pc(c.bass) &&
+                pc(x.root) === pc(c.root) &&
+                x.semis.join() === c.semis.join()
+              ),
+          )
+          .map((x) => x.name),
+        why,
+        { sound: cs.map((x) => [36 + pc(x.bass), ...x.semis.map((m) => 48 + pc(x.root) + m)]) },
+      )
+    return ask(
+      k + ' 调 · 根据原谱补全 ' + cs.map((x, a) => (a === pos ? '？' : x.name)).join(' '),
+      c.name,
+      alternatives.map((x) => x.name),
+      cs.map((x) => x.name).join(' → ') + '。' + why,
+    )
+  }
   if (t === 0) {
     if (d === 0) return keyQ('找到 ' + n, [n], major)
     if (d === 1) return ask('亮起的键在 ' + k + ' 大调中叫什么？', n, s, major, { show: [pc(n)] })
@@ -340,7 +451,15 @@ export function question({ t, d, k, i, j, line }: Seed): Card {
   if (t === 5) {
     const c = chord(k + (d < 2 || d === 4 ? invFamilies[i] : '7'), k),
       p = j % c.notes.length,
-      labels = ['原位', '第一转位', '第二转位', '第三转位'].slice(0, c.notes.length)
+      labels = [
+        '原位',
+        '第一转位',
+        '第二转位',
+        '第三转位',
+        '第 5 音在下',
+        '第 6 音在下',
+        '第 7 音在下',
+      ].slice(0, c.notes.length)
     if (!d)
       return ask(c.name + ' ' + labels[p] + ' 的最低音？', c.notes[p], c.notes, c.notes.join(' '))
     if (d === 1)
@@ -514,12 +633,18 @@ export function question({ t, d, k, i, j, line }: Seed): Card {
         x.notes.join(' ') + ' 对照 ' + major,
       )
     }
-    if (!d) return ask(k + '7 按正格解决，目标根音？', s[3], names, '向上纯四度。')
+    if (!d)
+      return ask(
+        k + '7 按正格解决，目标根音？',
+        s[3],
+        names,
+        `从 ${k} 向右数 5 个半音，不算起点，落在 ${s[3]}。五度圈上相当于逆时针一格。`,
+      )
     return ask(
       '解决到 ' + k + ' 大三和弦的 V7？',
       s[4] + '7',
       s.map((x) => x + '7'),
-      '属音是第五级。',
+      `“解决到”后面的 ${k} 就是目标。黑白键都算，从 ${k} 往右数 7 个半音，不算起点。\n${[k, ...span(6).map((i) => (k.includes('b') ? keys : 'C C# D D# E F F# G G# A A# B'.split(' '))[mod(pc(k) + i + 1)]), s[4]].join(' → ')}。\n找到 ${s[4]}，加 7 得 ${s[4]}7，组成音是 ${chord(s[4] + '7', k).notes.join('、')}。`,
     )
   }
   if (t === 11 && d === 4) {
@@ -569,7 +694,7 @@ export function sameKeys(a: number[], b: number[], order = false) {
   )
 }
 export const identity = (q: Seed) =>
-  JSON.stringify([q.t, q.d, q.k, q.i, q.j, q.line, q.typed || false])
+  JSON.stringify([q.t, q.d, q.k, q.i, q.j, q.line, q.typed || false, q.chartMode])
 export function latest(log: Attempt[]) {
   const m = new Map<string, Attempt>()
   for (const a of log) m.set(identity(a), a)
@@ -583,13 +708,14 @@ export function record(
   ok: boolean,
   slow: boolean,
   now = Date.now(),
+  assisted = false,
 ): Attempt {
   const prev = log
     .slice()
     .reverse()
     .find((x) => identity(x) === identity(q))
   const stage =
-    !ok || slow
+    !ok || slow || assisted
       ? 0
       : prev && prev.stage > 0
         ? now >= prev.at && prev.date !== date
@@ -600,5 +726,5 @@ export function record(
     prev && stage > 0 && prev.stage === stage && now < prev.at
       ? prev.at
       : now + [0, 1, 3, 7, 21][stage] * 86400000
-  return { ...q, ok, ms, slow, date, stage, at }
+  return { ...q, ok, ms, slow, date, stage, at, assisted }
 }

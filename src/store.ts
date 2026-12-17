@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { keys, chord } from './theory'
-import { type Attempt, type Seed, topics, scope } from './practice'
+import { type Attempt, type Seed, topics, scope, chartTopics } from './practice'
 import { parseSheet, roots } from './library'
 import { scales } from './rotation'
 export const today = () => new Date().toLocaleDateString('sv-SE')
@@ -31,8 +31,35 @@ export type Log = {
   song: string
   pass: boolean
 }
-type Run = { deck: Seed[]; cursor: number; limit: number; right: number; slow: number }
+export type Arrangement = {
+  picks: Record<number, number>
+  open: boolean
+  auto: boolean
+  mode: number
+}
+export type Score = {
+  title: string
+  input: string
+  k: string
+  star: boolean
+  arrangement?: Arrangement
+}
+type Run = {
+  assessment?: boolean
+  offset?: number
+  deck: Seed[]
+  cursor: number
+  limit: number
+  right: number
+  slow: number
+}
+const defaults = {
+  plan: { minutes: 5, goal: 0, focus: -1 },
+  scores: [] as Score[],
+  recommended: -1,
+}
 const blank = {
+  ...defaults,
   attempts: [] as Attempt[],
   stars: [] as string[],
   run: null as Run | null,
@@ -59,7 +86,7 @@ const blank = {
 export type Data = typeof blank
 const id = 'keyflow.preview.2'
 export function decode(raw: string): Data {
-  const x = { attempts: [], stars: [], run: null, ...JSON.parse(raw) }
+  const x = { ...defaults, attempts: [], stars: [], run: null, ...JSON.parse(raw) }
   function valid(v: Seed) {
     if (
       ![v.t, v.d, v.i, v.j].every((a) => Number.isSafeInteger(a) && a >= 0) ||
@@ -76,16 +103,50 @@ export function decode(raw: string): Data {
       return false
     if (list.length && v.i >= list.length) return false
     if (v.line !== undefined) {
-      if (v.t !== 6) return false
+      if (
+        v.chartMode !== undefined
+          ? !Number.isInteger(v.chartMode) || chartTopics[v.chartMode] !== v.t
+          : v.t !== 6
+      )
+        return false
       parseSheet(v.line, v.k)
     }
-    return true
+    return v.chartMode === undefined || !!v.line
   }
   if (
+    !Array.isArray(x.scores) ||
+    !x.scores.every(
+      (s: Score) =>
+        typeof s.title === 'string' &&
+        roots.includes(s.k) &&
+        typeof s.star === 'boolean' &&
+        typeof s.input === 'string' &&
+        parseSheet(s.input, s.k).length &&
+        (s.arrangement === undefined ||
+          (typeof s.arrangement.auto === 'boolean' &&
+            typeof s.arrangement.open === 'boolean' &&
+            Number.isInteger(s.arrangement.mode) &&
+            s.arrangement.mode >= 1 &&
+            s.arrangement.mode <= 6 &&
+            !!s.arrangement.picks &&
+            typeof s.arrangement.picks === 'object' &&
+            Object.values(s.arrangement.picks).every(
+              (i) => Number.isInteger(i) && i >= 0 && i <= 6,
+            ))),
+    ) ||
+    !Number.isInteger(x.plan?.goal) ||
+    x.plan.goal < 0 ||
+    x.plan.goal >= 4 ||
+    ![3, 5, 10, 15, 20, 30].includes(x.plan.minutes) ||
+    ![x.plan.focus, x.recommended].every(
+      (i) => Number.isInteger(i) && i >= -1 && i < topics.length,
+    ) ||
     !Array.isArray(x.attempts) ||
     !x.attempts.every(
       (a: Attempt) =>
         valid(a) &&
+        (a.assisted == null || typeof a.assisted === 'boolean') &&
+        (a.duration == null || Number.isFinite(a.duration)) &&
         typeof a.date === 'string' &&
         typeof a.ok === 'boolean' &&
         typeof a.slow === 'boolean' &&

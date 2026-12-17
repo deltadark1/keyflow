@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
-  ArrowLeft,
   BookOpen,
   ChevronRight,
   Timer,
@@ -15,8 +14,13 @@ import {
 } from 'lucide-react'
 import { useNav } from './nav'
 import { Piano } from './ui'
-import { audition } from './audio'
-import { keys, pc, mod, chord, qualities, scale, analyze, aliases, type Chord } from './theory'
+import { usePlayer, Diagram, chartFrames } from './playback'
+import { schedule, starter, catalogue, tips, mastery, statusLabels } from './training'
+import { chartModes } from './practice'
+import { Header, Select, Tonic, useBegin } from './controls'
+import { edit } from './explore'
+import { Sheet } from './sheet'
+import { keys, pc, mod, chord, qualities, scale, analyze, aliases } from './theory'
 import { families, scales, scaleTones } from './rotation'
 import { compact, playable } from './voice'
 import { Interval, Note } from 'tonal'
@@ -29,8 +33,6 @@ import {
   roman,
   numberSymbol,
   readings,
-  matches,
-  candidates,
   lookup,
   tones,
   chordNames,
@@ -44,7 +46,6 @@ import {
   invFamilies,
   topics,
   scope,
-  mix,
   question,
   sameKeys,
   latest,
@@ -58,65 +59,6 @@ import { useData, get, save, today } from './store'
 import { foundation } from './lessons'
 export const modern = ['today', 'topics', 'book', 'sheet', 'report', 'setup', 'round', 'path']
 const tabs = ['和弦', '音阶', '进行', '音程', '五度圈', '反查', '术语']
-function Select({
-  name,
-  items,
-  val,
-  set,
-}: {
-  name: string
-  items: readonly string[]
-  val: number
-  set: (i: number) => void
-}) {
-  return (
-    <label className="field">
-      {name}
-      <select aria-label={name} value={val} onChange={(e) => set(+e.target.value)}>
-        {items.map((v, i) => (
-          <option key={i} value={i}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-function Tonic({ k, set }: { k: string; set: (k: string) => void }) {
-  return <Select name="主音" items={roots} val={roots.indexOf(k)} set={(i) => set(roots[i])} />
-}
-function Header({ title, sub }: { title: string; sub?: string }) {
-  const { back } = useNav()
-  return (
-    <div className="row khead">
-      <button className="soft" aria-label="返回" onClick={back}>
-        <ArrowLeft />
-      </button>
-      <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
-      </div>
-    </div>
-  )
-}
-function useSound() {
-  const timer = useRef<number[]>([])
-  function stop() {
-    timer.current.forEach(clearTimeout)
-    timer.current = []
-  }
-  useEffect(() => stop, [])
-  return (steps: number[][], speed = 530) => {
-    stop()
-    steps.forEach((a, i) => {
-      const hit = () => audition(a, 0, speed / 1080)
-      if (!i) hit()
-      else timer.current.push(window.setTimeout(hit, i * speed))
-    })
-  }
-}
-const playChart = (cs: Chord[]) =>
-  cs.map((c) => [36 + pc(c.bass), ...compact(playable(c), 0, 52).map((x) => x.m)])
 const rate = (a: Attempt[]) =>
   a.length ? Math.round((a.filter((x) => x.ok).length * 100) / a.length) + '%' : '未练'
 function median(a: Attempt[]) {
@@ -139,32 +81,6 @@ function order(log: Attempt[]) {
   })
   return scores.sort((a, b) => b.score - a.score)
 }
-function useBegin() {
-  const { go } = useNav()
-  return (deck: Seed[], limit = 0) => {
-    if (!deck.length) return
-    if (get().run && !confirm('正在练习的进度将换成新一轮，已答记录保留。继续吗？')) return
-    save({
-      run: {
-        deck: deck.map(({ t, d, i, k, j, line, typed, limit: prior }) => ({
-          t,
-          d,
-          i,
-          k,
-          j,
-          line,
-          typed: !!typed,
-          limit: prior ?? limit,
-        })),
-        cursor: 0,
-        limit,
-        right: 0,
-        slow: 0,
-      },
-    })
-    go({ page: 'round' })
-  }
-}
 function make(t: number, d: number, k: string, i: number, j: number, line?: string): Seed {
   const count = scope(t, d).length
   return {
@@ -185,6 +101,101 @@ function make(t: number, d: number, k: string, i: number, j: number, line?: stri
     line,
   }
 }
+function Stats({ t, logs }: { t: number; logs: Attempt[] }) {
+  const m = mastery(t, logs)
+  return (
+    <div className="topicStats">
+      <small>
+        覆盖 {m.coverage} · {m.seen}/{m.total}　稳定掌握 {m.stable}
+      </small>
+      <small>
+        正确率 {rate(logs)}　答对中位 {median(logs)}
+      </small>
+      <details>
+        <summary>掌握分布</summary>
+        <p>
+          按方向、材料和适用的调性统计。自编谱和额外等音调只计答题表现。独立答对后，至少两次跨日到期复测通过才算稳定。
+        </p>
+        {statusLabels.map((s, i) => (
+          <span key={s}>
+            {s} {m.counts[i]}　
+          </span>
+        ))}
+      </details>
+    </div>
+  )
+}
+function PlanCard() {
+  const { plan, attempts, recommended, seconds } = useData(),
+    { go, route } = useNav()
+  const days = new Set(attempts.map((x) => x.date))
+  const date = new Date()
+  let streak = 0
+  if (!days.has(today())) date.setDate(date.getDate() - 1)
+  while (days.has(date.toLocaleDateString('sv-SE'))) {
+    streak++
+    date.setDate(date.getDate() - 1)
+  }
+  const done = attempts.filter((x) => x.date === today())
+  const elapsed = done.reduce((n, a) => n + (a.duration ?? a.ms), 0) / 60000
+  const pct = Math.min(100, Math.floor(((seconds[today()] ?? 0) * 100) / (60 * plan.minutes)))
+  const focus = plan.focus < 0 ? routes[plan.goal].ids[0] : plan.focus
+  return (
+    <div className="card stack">
+      <div className="spread">
+        <h3>
+          {routes[plan.goal].name} · 今日 {pct}%
+        </h3>
+        {route.page !== 'report' && (
+          <button className="soft" onClick={() => go({ page: 'report' })}>
+            学习档案
+          </button>
+        )}
+      </div>
+      <progress value={pct} max={100} />
+      <small>
+        活跃 {((seconds[today()] ?? 0) / 60).toFixed(1)} / {plan.minutes} 分钟 · 作答{' '}
+        {elapsed.toFixed(1)} 分钟
+      </small>
+      <small>
+        {' '}
+        累计 {days.size} 天 · 连续 {streak} 天
+      </small>
+      <small>
+        {done.length ? '✓' : '○'} 短练 {done.length} 题　
+        {done.some((x) => x.t === focus) ? '✓' : '○'} {topics[focus][0]}　{pct === 100 ? '✓' : '○'}{' '}
+        达到时长
+      </small>
+      <details>
+        <summary>制定计划</summary>
+        <div className="fields">
+          <Select
+            name="每日分钟"
+            items={['3', '5', '10', '15', '20', '30']}
+            val={[3, 5, 10, 15, 20, 30].indexOf(plan.minutes)}
+            set={(i) => save({ plan: { ...plan, minutes: [3, 5, 10, 15, 20, 30][i] } })}
+          />
+          <Select
+            name="学习目标"
+            items={routes.map((r) => r.name)}
+            val={plan.goal}
+            set={(goal) => save({ plan: { ...plan, goal } })}
+          />
+          <Select
+            name="重点训练"
+            items={['跟随路线', ...topics.map((r) => r[0])]}
+            val={plan.focus + 1}
+            set={(v) => save({ plan: { ...plan, focus: v - 1 } })}
+          />
+        </div>
+      </details>
+      {recommended >= 0 && <small>上次摸底建议先练 {topics[recommended][0]}</small>}
+      <button className="soft" onClick={() => go({ page: 'setup', topic: focus })}>
+        练今日重点 · {topics[focus][0]}
+      </button>
+    </div>
+  )
+}
 function Today() {
   const { go } = useNav(),
     { attempts: a, run } = useData(),
@@ -203,7 +214,9 @@ function Today() {
   const [size, S] = useState(0)
   const length = [5, 10, 20, 30][size]
   function daily() {
-    const seq = [0, 6, 4, 7, 9, 1, 2, 3, 5, 8, 10]
+    const { plan } = get()
+    const seq = routes[plan.goal].ids.filter((t) => t !== 11)
+    if (plan.focus >= 0 && plan.focus !== 11) seq.unshift(plan.focus)
     const list: Seed[] = due.slice(0, Math.ceil(length / 2))
     const offset = a.length
     while (list.length < length) {
@@ -213,9 +226,9 @@ function Today() {
         list.push({ ...ref, k: keys[(pc(ref.k) + 7) % 12] })
         continue
       }
-      const t = seq[j % seq.length],
+      const t = seq[list.length === 0 ? 0 : j % seq.length],
         d = Math.floor(j / 11) % (topics[t].length - 2)
-      const dir = t === 9 && d === 4 ? 0 : d
+      const dir = (t === 12 && d === 2) || (t === 9 && d === 4) ? 0 : d
       const en = starter(t, dir)
       list.push(make(t, dir, keys[(Math.floor(j / 5) * 7) % 12], en[j % en.length], j % 7))
     }
@@ -225,7 +238,7 @@ function Today() {
     <>
       <div className="spread">
         <div>
-          <span className="eyeline">KEYFLOW　/　0.2 预览版</span>
+          <span className="eyeline">KEYFLOW　/　0.2 预览版 2</span>
           <h1>今天练点什么？</h1>
         </div>
         <button className="soft" onClick={() => go({ page: 'home' })}>
@@ -289,6 +302,7 @@ function Today() {
           </div>
         ))}
       </div>
+      <PlanCard />
       <div className="spread">
         <h2>从一个问题开始</h2>
         <button onClick={() => go({ page: 'topics' })}>
@@ -326,9 +340,15 @@ function Today() {
           )}
           <button
             className="soft"
-            onClick={() => begin(span(11).map((t) => make(t, 0, keys[t], t % 4, t)))}
+            onClick={() =>
+              begin(
+                span(11).map((t) => make(t, 0, keys[t], t % 4, t)),
+                0,
+                true,
+              )
+            }
           >
-            11 题快速摸底
+            能力评估 · 11 题快速摸底
           </button>
           <button className="soft" onClick={() => go({ page: 'lab' })}>
             伴奏实验室
@@ -346,8 +366,8 @@ function Today() {
 }
 function MiniLesson({ t }: { t: number }) {
   const lesson = foundation[t],
-    play = useSound(),
-    [side, S] = useState(0)
+    [side, S] = useState(0),
+    player = usePlayer(t + '-' + side)
   const notes = (side ? lesson.b : lesson.a).split(' ')
   const pitches = notes.map((n) => 48 + pc(notes[0]) + mod(pc(n) - pc(notes[0])))
   if (t === 4) pitches[pitches.length - 1] += 12
@@ -365,23 +385,30 @@ function MiniLesson({ t }: { t: number }) {
           </button>
         ))}
       </div>
-      <Piano lo={48} hi={76} right={pitches} />
+      <Diagram
+        shape={pitches}
+        live={player.live}
+        root={t === 5 ? 'C' : t === 7 || t === 8 ? notes[t === 7 && !side ? 0 : 2] : notes[0]}
+        names={notes}
+        bass={[5, 7, 8].includes(t) ? pitches[0] : undefined}
+      />
       <div className="row wrap">
         <button
           className="soft"
           onClick={() =>
-            play(
+            player.notes(
               pitches.map((n) => [n]),
-              380,
+              2,
             )
           }
         >
           逐音听
         </button>
-        <button className="soft" onClick={() => play([pitches], 900)}>
+        <button className="soft" onClick={() => player.notes([pitches])}>
           一起听
         </button>
       </div>
+      {player.controls}
       <b>试一试　{lesson.task}</b>
     </div>
   )
@@ -420,9 +447,9 @@ function Topics({ path = false }: { path?: boolean }) {
                 <span className="eyeline">
                   {String(i + 1).padStart(2, '0')}　/　{row.length - 2} 个方向
                 </span>
-                <small>{rate(logs)}</small>
               </div>
               <h2>{row[0]}</h2>
+              <Stats t={t} logs={logs} />
               <p>{path ? row[1] : row.slice(2).join(' · ')}</p>
               {path && (
                 <details>
@@ -455,12 +482,12 @@ function Topics({ path = false }: { path?: boolean }) {
 }
 function Example({ seed }: { seed: Seed }) {
   const [q] = useState(() => question(seed)),
-    play = useSound()
+    player = usePlayer(q.title)
   return (
     <div className="stack">
       <strong>{q.title}</strong>
       {q.sound && (
-        <button className="soft" onClick={() => play(q.sound!)}>
+        <button className="soft" onClick={() => player.notes(q.sound!)}>
           听示例
         </button>
       )}
@@ -470,13 +497,21 @@ function Example({ seed }: { seed: Seed }) {
     </div>
   )
 }
-function starter(t: number, d: number) {
-  const len = scope(t, d).length
-  if (t === 9 || (t === 8 && d === 2))
-    return progressions.flatMap((p, i) => (p.level === 1 ? [i] : []))
-  if (t === 4 || (t === 11 && !d)) return [0, 1, 2, 3, 6, 7, 8]
-  if (t === 1 || (t === 11 && d === 1)) return [1, 2, 4, 5, 6, 9]
-  return span(Math.max(1, Math.min(6, len)))
+function reference(t: number, d: number, k: string, i: number, j?: number) {
+  const book =
+    t === 3 || (t === 11 && d === 2)
+      ? 1
+      : t === 9 || (t === 8 && d === 2)
+        ? 2
+        : t === 1 || (t === 11 && d === 1)
+          ? 3
+          : t === 2
+            ? 4
+            : 0
+  const inversion = t === 5 && [0, 1, 4].includes(d)
+  const item = inversion ? families.indexOf(invFamilies[i]) : book === 4 ? circle.indexOf(k) : i
+  const bass = inversion && j != null ? chord(k + invFamilies[i], k).notes[j] : undefined
+  return { page: 'book', book, k, item, bass }
 }
 function Setup() {
   const { route, go } = useNav(),
@@ -492,50 +527,55 @@ function Setup() {
     [filter, F] = useState(''),
     [typing, Y] = useState(false)
   const mixed = d === row.length - 2
-  const labels = scope(t, d),
+  const labels = scope(t, mixed ? 0 : d),
     fromChart = route.chart
   const options = labels
     .map((s, i) => ({ s, i }))
     .filter((x) => x.s.toLowerCase().includes(filter.toLowerCase()))
   const sizes = [5, 10, 20, 30]
   function start() {
-    const ks = key === '随机' ? mix(keys) : [key]
-    const choices = pool.length
-      ? mix(pool)
-      : mix(level ? span(Math.max(1, labels.length)) : starter(t, d))
-    const js = mix(
-      span(
-        fromChart
-          ? parseSheet(fromChart, ks[0]).length
-          : t === 10 && d === 2
-            ? 13
-            : t === 9 && d === 2
-              ? 12
-              : t === 3 && !d
-                ? 8
-                : 7,
-      ),
-    )
-    const deck = span(sizes[count]).map((j) => {
-      const dir = mixed ? j % (row.length - 2) : d
-      const max = scope(t, dir).length
-      const idx = mixed
-        ? level
-          ? Math.floor(Math.random() * max)
-          : mix(starter(t, dir))[0]
-        : choices[j % choices.length]
-      return make(t, dir, ks[j % ks.length], idx, js[j % js.length] + (t === 8 ? j : 0), fromChart)
+    const dirs = mixed ? span(row.length - 2) : [d]
+    const list = dirs.flatMap((dir) => {
+      const compatible = pool.filter((i) => scope(t, dir)[i] === labels[i] && labels[i])
+      if (mixed && pool.length && !compatible.length) return []
+      return catalogue(t, {
+        dirs: [dir],
+        pool: compatible,
+        basic: !level,
+        k: key,
+        typed: typing && !mixed,
+        line: fromChart,
+        position:
+          ((t === 5 && [0, 1, 4].includes(dir)) || (t === 9 && dir === 2)) &&
+          pool.length === 1 &&
+          pool[0] === route.item
+            ? route.step
+            : undefined,
+      })
     })
-    begin(
-      deck.map((x) => ({ ...x, typed: typing })),
-      [0, 3, 5, 10, 15][limit],
-    )
+    begin(schedule(list, sizes[count], get().attempts), [0, 3, 5, 10, 15][limit])
   }
   return (
     <>
       <Header title={row[0]} />
       <section className="card stack">
         <p>{row[1]}</p>
+        <details>
+          <summary>核心知识 · 记忆技巧</summary>
+          <p>{tips[t]}</p>
+          <MiniLesson t={t} />
+          <CheckExample seed={make(t, 0, 'C', 0, 1)} />
+        </details>
+        {route.step != null &&
+          t === 9 &&
+          d === 2 &&
+          pool.length === 1 &&
+          pool[0] === route.item && <small>沿用所选第 {route.step + 1} 格</small>}
+        {route.step != null &&
+          t === 5 &&
+          [0, 1, 4].includes(d) &&
+          pool.length === 1 &&
+          pool[0] === route.item && <small>沿用所选低音 · 第 {route.step + 1} 个构成音</small>}
         <div className="fields">
           <Select
             name="训练方向"
@@ -544,8 +584,9 @@ function Setup() {
             set={(v) => {
               D(v)
               Y(false)
-              if (!scope(t, v).length || scope(t, v).length !== labels.length) P([])
-              F('')
+              const next = scope(t, v === row.length - 2 ? 0 : v)
+              if (next.length && labels.length) P(pool.filter((i) => next[i] === labels[i]))
+              if (!next.length && t === 11) P([])
             }}
           />
           <Select
@@ -663,7 +704,10 @@ function Setup() {
       <button
         className="soft"
         onClick={() =>
-          go({ page: 'book', book: t === 3 ? 1 : t === 9 ? 2 : t === 1 ? 3 : t === 2 ? 4 : 0 })
+          go({
+            ...reference(t, mixed ? 0 : d, key === '随机' ? 'C' : key, pool[0] ?? 0, route.step),
+            step: t === 9 && pool[0] === route.item ? route.step : undefined,
+          })
         }
       >
         先查字典
@@ -703,14 +747,42 @@ function Staff({ notes }: { notes: string[] }) {
 }
 function Round() {
   const [run, update] = useState(get().run),
-    { go } = useNav()
+    { go, back } = useNav()
   const [summary, S] = useState<typeof run>(null)
+  const { plan, attempts, run: activeRun } = useData()
+  if (!summary && run && activeRun && activeRun.deck !== run.deck)
+    return <button onClick={back}>本轮已被替换，返回</button>
+  const results = summary
+    ? attempts.slice(summary.offset ?? 0, (summary.offset ?? 0) + summary.deck.length)
+    : []
+  const weak = results
+    .filter((a) => !a.ok || a.slow || a.assisted)
+    .sort((a, b) => Number(a.ok) - Number(b.ok))
+  const focus = weak[0]?.t ?? routes[plan.goal].ids[0]
   if (summary || !run)
     return (
       <section className="card stack">
         <span className="eyeline">SESSION　/　完成</span>
         <h1>{summary ? summary.right + ' / ' + summary.deck.length + ' 题答对' : '本轮已结束'}</h1>
         <p>{summary?.slow} 道答对但偏慢。错题与慢题已分别记录。</p>
+        {summary?.assessment && (
+          <>
+            <h3>摸底建议</h3>
+            <p>
+              {weak.length
+                ? '优先巩固 ' +
+                  weak.map((a) => topics[a.t][0] + (a.ok ? '（慢或辅助）' : '（答错）')).join('、')
+                : '本次抽样顺利，可继续学习目标路线。'}{' '}
+              每项仅抽一题，建议先用 5 分钟练 {topics[focus][0]}，次日再测。
+            </p>
+            <button className="soft" onClick={() => save({ plan: { ...plan, minutes: 5, focus } })}>
+              {plan.focus === focus && plan.minutes === 5 ? '已采用计划' : '采用推荐计划'}
+            </button>
+          </>
+        )}
+        <button className="soft" onClick={back}>
+          返回练习来源
+        </button>
         <button className="primary" onClick={() => go({ page: 'report' })}>
           查看薄弱项 <ArrowRight />
         </button>
@@ -737,14 +809,17 @@ function Exercise({
   run: NonNullable<ReturnType<typeof get>['run']>
   done: (v: NonNullable<ReturnType<typeof get>['run']>) => void
 }) {
-  const { go } = useNav(),
+  const { go, back } = useNav(),
+    [variant, showVariant] = useState(false),
+    [help, A] = useState(''),
+    [assisted, assist] = useState(false),
     [q] = useState(() => question(item)),
     [picked, P] = useState<number[]>([]),
     [word, W] = useState(''),
     [fb, B] = useState<Attempt>(),
     [paused, H] = useState(false)
   const clock = useRef(0),
-    play = useSound(),
+    player = usePlayer(q.title),
     [heard, E] = useState(false)
   useEffect(() => {
     clock.current = performance.now()
@@ -763,14 +838,24 @@ function Exercise({
       ? 15
       : 6)
   function submit(value: string) {
-    if (fb || paused) return
+    if (fb || paused || get().run !== run) return
     const norm = (s: string) =>
       s.trim().replaceAll('♭', 'b').replaceAll('♯', '#').replace(/\s+/g, ' ')
     const ok = q.target ? sameKeys(picked, q.target, q.order) : norm(value) === norm(q.answer)
     const ms =
       clock.current && !q.sound ? Math.max(1, Math.round(performance.now() - clock.current)) : 0
     const a = get().attempts,
-      x = record(item, a, today(), ms, ok, ok && ms > limit * 1000)
+      x = record(
+        item,
+        a,
+        today(),
+        assisted ? 0 : ms,
+        ok,
+        !assisted && ok && ms > limit * 1000,
+        Date.now(),
+        assisted,
+      )
+    x.duration = clock.current ? Math.min(300000, Math.round(performance.now() - clock.current)) : 0
     const next = {
       ...run,
       cursor: run.cursor + 1,
@@ -779,12 +864,26 @@ function Exercise({
     }
     W(value)
     B(x)
-    save({ attempts: [...a, x], run: next.cursor >= run.deck.length ? null : next })
+    const report =
+      run.assessment && next.cursor >= run.deck.length
+        ? [...a, x]
+            .slice(run.offset ?? 0)
+            .filter((v) => !v.ok || v.slow || v.assisted)
+            .sort((a, b) => Number(a.ok) - Number(b.ok))
+        : null
+    save({
+      ...(report ? { recommended: report[0]?.t ?? -1 } : {}),
+      attempts: [...a, x],
+      run: next.cursor >= run.deck.length ? null : next,
+    })
   }
-  const title = topics[item.t][item.d + 2]
-  const detail = scope(item.t, item.d)[item.i]
+  const title =
+    item.chartMode !== undefined
+      ? '谱面 · ' + chartModes[item.chartMode]
+      : topics[item.t][item.d + 2]
+  const detail = item.chartMode === undefined && scope(item.t, item.d)[item.i]
   const hint =
-    item.t === 4 || (item.t === 11 && item.d === 0)
+    item.t === 4 || item.t === 5 || (item.t === 11 && item.d === 0)
       ? 0
       : item.t === 3 || (item.t === 11 && item.d === 2)
         ? 1
@@ -795,6 +894,9 @@ function Exercise({
             : null
   return (
     <section className="card stack exercise">
+      <button className="soft" onClick={back}>
+        返回
+      </button>
       <div className="spread">
         <span className="eyeline">
           {title}　{run.cursor + 1} / {run.deck.length}
@@ -809,11 +911,41 @@ function Exercise({
       ) : (
         <>
           <h2>{q.title}</h2>
+          <div className="chips">
+            {['提示', '知识速查', '详细解法'].map((x) => (
+              <button
+                key={x}
+                className={help === x ? 'sel' : ''}
+                onClick={() => {
+                  A(help === x ? '' : x)
+                  if (!fb) {
+                    assist(true)
+                    clock.current = 0
+                  }
+                }}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
+          {help && (
+            <div className="stack help">
+              <div className="spread">
+                <b>{help}</b>
+                <button onClick={() => A('')}>收起</button>
+              </div>
+              <p>{tips[item.t]}</p>
+              {help === '知识速查' && <MiniLesson t={item.t} />}
+              {help === '详细解法' && <Solution item={item} answered={!!fb} />}
+            </div>
+          )}
+          {assisted && <small>已使用辅助 · 不计独立掌握</small>}
           {q.sound ? (
             <button
               className="soft"
               onClick={() => {
-                play(q.sound!)
+                player.notes(q.sound!)
+                if (heard && !fb) assist(true)
                 E(true)
               }}
             >
@@ -901,12 +1033,19 @@ function Exercise({
               </b>
               {!fb.ok && <span>你的答案　{word}</span>}
               <h3>{q.answer}</h3>
-              <p>{q.why}</p>
-              <p>{topics[item.t][1]}</p>
+              <Solution item={item} answered />
+              {!item.line && (
+                <>
+                  <button className="soft" onClick={() => showVariant(!variant)}>
+                    再练一道 · 不计分
+                  </button>
+                  {variant && <CheckExample seed={{ ...item, k: keys[mod(pc(item.k) + 7)] }} />}
+                </>
+              )}
               {detail && hint !== null && (
                 <button
                   className="soft"
-                  onClick={() => go({ page: 'book', book: hint, item: item.i, k: item.k })}
+                  onClick={() => go(reference(item.t, item.d, item.k, item.i, item.j))}
                 >
                   查字典 · {detail}
                 </button>
@@ -930,9 +1069,78 @@ function Exercise({
     </section>
   )
 }
+function CheckExample({ seed }: { seed: Seed }) {
+  const [q] = useState(() => question(seed)),
+    [answer, pick] = useState('')
+  const player = usePlayer(q.title)
+  return (
+    <div className="stack">
+      <b>{q.title}</b>
+      {q.sound && (
+        <button className="soft" onClick={() => player.notes(q.sound!)}>
+          听示例
+        </button>
+      )}
+      {q.show && <Piano hide classes left={q.show} />}
+      {q.voicing && <Piano hide right={q.voicing} />}
+      {q.staff && <Staff notes={q.staff} />}
+      {q.target ? (
+        <button className="soft" onClick={() => pick(q.answer)}>
+          心算后对答案
+        </button>
+      ) : (
+        <div className="chips">
+          {q.choices.map((a) => (
+            <button key={a} onClick={() => pick(a)}>
+              {a}
+            </button>
+          ))}
+        </div>
+      )}
+      {answer && (
+        <p>
+          {answer === q.answer ? '答案' : '再想想，答案是'} {q.answer}　{q.why}
+        </p>
+      )}
+    </div>
+  )
+}
+function Solution({ item, answered }: { item: Seed; answered: boolean }) {
+  const player = usePlayer('solution')
+  const [q] = useState(() => question(item))
+  const cs =
+    item.t === 10 && item.d === 1
+      ? [chord(scale(item.k)[4] + '7', item.k), chord(item.k, item.k)]
+      : []
+  const frames = chartFrames(cs)
+  const current = player.frame ?? frames[0]
+  if (q.sound && !answered) return <p>先听完再作答，提交后可查看对应音名。</p>
+  return (
+    <>
+      <p style={{ whiteSpace: 'pre-line' }}>{q.why}</p>
+      {!answered && <b>答案　{q.answer}</b>}
+      {current?.chord && (
+        <>
+          <button className="soft" onClick={() => player.start(frames)}>
+            试听 {cs.map((c) => c.name).join(' → ')}
+          </button>
+          <Diagram
+            shape={current.shape!}
+            live={player.live}
+            names={current.chord.notes}
+            root={current.chord.root}
+            bass={current.notes[0]}
+          />
+        </>
+      )}
+      {answered && <small>{tips[item.t]}</small>}
+    </>
+  )
+}
 function PatternsReport({ a }: { a: Attempt[] }) {
   const groups = new Map<string, Attempt[]>()
   for (const x of a) {
+    if (x.chartMode !== undefined) continue
     const label =
       x.t === 4 || (x.t === 11 && x.d === 0)
         ? chordNames[x.i]
@@ -983,11 +1191,11 @@ function Report() {
     last = latest(a),
     [view, V] = useState(0)
   const lists = [
-    last.filter((x) => !x.ok),
+    last.filter((x) => !x.ok || x.assisted),
     last.filter((x) => x.slow),
     last.filter((x) => x.at <= Date.now()),
   ]
-  const names = ['错题', '慢题', '到期']
+  const names = ['错题与辅助', '慢题', '到期']
   return (
     <>
       <Header title="能力中心" sub="专项与经典版分开统计。听辨及切出页面的题目不计速度。" />
@@ -1004,6 +1212,7 @@ function Report() {
           </div>
         ))}
       </div>
+      <PlanCard />
       <section className="card stack">
         <h2>重点巩固</h2>
         <div className="chips">
@@ -1020,10 +1229,21 @@ function Report() {
               强化这一组
             </button>
             {lists[view].slice(0, 5).map((x, i) => (
-              <button className="spread" key={i} onClick={() => begin([x])}>
-                {topics[x.t][x.d + 2]} · {x.k}　{x.ms ? (x.ms / 1000).toFixed(1) + ' 秒' : '未计时'}{' '}
-                <ChevronRight />
-              </button>
+              <div key={i}>
+                <button className="spread" onClick={() => begin([x])}>
+                  {x.chartMode === undefined
+                    ? topics[x.t][x.d + 2]
+                    : '谱面 · ' + chartModes[x.chartMode]}{' '}
+                  · {x.k}　{x.ms ? (x.ms / 1000).toFixed(1) + ' 秒' : '未计时'} <ChevronRight />
+                </button>
+                <details>
+                  <summary>知识速查与解法</summary>
+                  <b>
+                    {question(x).title} · {question(x).answer}
+                  </b>
+                  <Solution item={x} answered />
+                </details>
+              </div>
             ))}
           </>
         ) : (
@@ -1038,8 +1258,9 @@ function Report() {
           return (
             <details key={t}>
               <summary>
-                {title}　{rate(l)} · {l.length} 题
+                {title}　正确率 {rate(l)} · {l.length} 题
               </summary>
+              <Stats t={t} logs={l} />
               {ds.map((n, d) => {
                 const r = l.filter((x) => x.d === d)
                 return (
@@ -1050,7 +1271,7 @@ function Report() {
                   >
                     {n}
                     <small>
-                      {rate(r)} · {median(r)}
+                      正确率 {rate(r)} · {median(r)}
                     </small>
                   </button>
                 )
@@ -1135,15 +1356,18 @@ function Book() {
     [input, U] = useState(''),
     [msg, M] = useState(''),
     [picked, P] = useState<number[]>([]),
-    [step, J] = useState(0),
-    play = useSound()
+    [step, J] = useState(route.step ?? 0),
+    [bass, Bass] = useState(route.bass),
+    player = usePlayer([b, k, id].join())
   function select(i: number) {
     I(i)
+    Bass(undefined)
     J(0)
     window.scrollTo(0, 0)
   }
   function tab(v: number) {
     B(v)
+    Bass(undefined)
     I(0)
     G('全部')
     T('')
@@ -1178,11 +1402,26 @@ function Book() {
   ]
   const topic = [4, 3, 9, 1, 2, 4, glossary[b === 6 ? id : 0][2]][b]
   function train(d = 0) {
+    if (b === 0 && bass && pc(bass) !== pc(k)) {
+      const c = chord(k + families[id], k),
+        idx = c.notes.findIndex((n) => pc(n) === pc(bass)),
+        item = invFamilies.indexOf(c.q)
+      if (item >= 0 && idx >= 0)
+        return go({ page: 'setup', topic: 5, direction: d, item, k, step: idx })
+      return go({
+        page: 'setup',
+        topic: 6,
+        direction: d,
+        k: route.songKey ?? k,
+        chart: c.name + '/' + bass,
+      })
+    }
     go({
       page: 'setup',
       topic,
       direction: d,
       item: b < 4 ? id : undefined,
+      step: b === 2 ? step : undefined,
       k: b === 4 ? circle[id] : k,
     })
   }
@@ -1192,7 +1431,7 @@ function Book() {
         input.trim().replace(/^[a-g]/, (x) => x.toUpperCase()),
         'C',
       )
-      if (!roots.includes(c.root) || c.slash) {
+      if (!roots.includes(c.root)) {
         go({ page: 'sheet', chart: c.name, k })
         return
       }
@@ -1200,6 +1439,7 @@ function Book() {
       G('全部')
       F(false)
       select(families.indexOf(c.q))
+      Bass(c.slash ? c.bass : undefined)
       M('')
       T('')
     } catch {
@@ -1273,6 +1513,7 @@ function Book() {
                     tab(0)
                     K(c.root)
                     I(families.indexOf(c.q))
+                    Bass(c.notes.find((n) => pc(n) === picked[0]))
                   }}
                 >
                   {c.name}
@@ -1307,6 +1548,7 @@ function Book() {
                 items={groups}
                 val={groups.indexOf(group)}
                 set={(i) => {
+                  Bass(undefined)
                   G(groups[i])
                   F(false)
                   T('')
@@ -1337,7 +1579,17 @@ function Book() {
           </section>
           <section className="card stack">
             <div className="spread">
-              {b < 4 ? <Tonic k={k} set={K} /> : <span className="eyeline">{tabs[b]}</span>}
+              {b < 4 ? (
+                <Tonic
+                  k={k}
+                  set={(v) => {
+                    Bass(undefined)
+                    K(v)
+                  }}
+                />
+              ) : (
+                <span className="eyeline">{tabs[b]}</span>
+              )}
               <button
                 className="soft"
                 onClick={() =>
@@ -1353,19 +1605,35 @@ function Book() {
               </button>
             </div>
             <h2>{options[id]}</h2>
-            {b === 0 && <ChordPanel key={k + id} k={k} id={id} />}
+            <details>
+              <summary>{tabs[b]}怎么用</summary>
+              <p>{tips[topic]}</p>
+              {b === 4 && (
+                <b>
+                  {circle[id]} 顺时针找 {scale(circle[id])[4]}，加 7 得 {scale(circle[id])[4]}
+                  7，通常可回到 {circle[id]}。逆时针是 {scale(circle[id])[3]}。
+                </b>
+              )}
+            </details>
+            {b === 0 && <ChordPanel key={k + id} k={k} id={id} bass={bass} set={Bass} />}
             {b === 1 && (
               <>
                 <b>{formula(scales[id][1])}</b>
                 <h3>{tones(k, id).join('　')}</h3>
-                <Piano classes right={tones(k, id).map(pc)} />
+                <Diagram
+                  root={k}
+                  names={tones(k, id)}
+                  live={player.live}
+                  shape={scaleTones(k, id).map((x) => x.m)}
+                />
+                {player.controls}
                 <p>{scales[id][2]}</p>
                 <button
                   className="soft"
                   onClick={() =>
-                    play(
+                    player.notes(
                       scaleTones(k, id).map((x) => [x.m]),
-                      320,
+                      2,
                     )
                   }
                 >
@@ -1384,6 +1652,7 @@ function Book() {
                 </h2>
                 <Piano
                   lo={48}
+                  sounding={player.live}
                   hi={84}
                   left={[48 + pc(k)]}
                   right={[48 + pc(k) + Interval.semitones(intervals[id])!]}
@@ -1391,11 +1660,12 @@ function Book() {
                 <button
                   className="soft"
                   onClick={() =>
-                    play([[48 + pc(k)], [48 + pc(k) + Interval.semitones(intervals[id])!]])
+                    player.notes([[48 + pc(k)], [48 + pc(k) + Interval.semitones(intervals[id])!]])
                   }
                 >
                   听音程
                 </button>
+                {player.controls}
               </>
             )}
             {b === 4 && (
@@ -1442,14 +1712,25 @@ function Book() {
     </>
   )
 }
-function ChordPanel({ k, id }: { k: string; id: number }) {
-  const { go } = useNav(),
-    [inv, I] = useState(0),
-    play = useSound(),
+function ChordPanel({
+  k,
+  id,
+  bass,
+  set,
+}: {
+  k: string
+  id: number
+  bass?: string
+  set: (v?: string) => void
+}) {
+  const { go, route } = useNav(),
+    player = usePlayer(bass ?? k),
     q = families[id],
     c = chord(k + q, k),
-    ns = compact(c, inv),
-    alt = Object.keys(aliases).filter((a) => aliases[a] === q)
+    inv = bass ? c.notes.findIndex((n) => pc(n) === pc(bass)) : 0,
+    ns = compact(c, Math.max(0, inv))
+  if (inv < 0 && bass) ns.unshift({ m: 36 + pc(bass), n: bass })
+  const alt = Object.keys(aliases).filter((a) => aliases[a] === q)
   const colour = q.includes('sus')
     ? '挂留音取代三音，比较回到三音的感觉。'
     : q.includes('add')
@@ -1478,23 +1759,33 @@ function ChordPanel({ k, id }: { k: string; id: number }) {
       </p>
       <div className="chips">
         {c.notes.map((n, i) => (
-          <button key={n} className={inv === i ? 'sel' : ''} onClick={() => I(i)}>
+          <button key={n} className={inv === i ? 'sel' : ''} onClick={() => set(i ? n : undefined)}>
             {!i ? '原位' : n + ' 在低音'}
           </button>
         ))}
       </div>
-      <b>{ns.map((x) => x.n).join('　')}</b>
-      <Piano left={[ns[0].m]} right={ns.slice(1).map((x) => x.m)} />
+      <b>
+        {bass && inv !== 0 ? c.name + '/' + bass + ' · ' : ''}
+        {ns.map((x) => x.n).join('　')}
+      </b>
+      <Diagram
+        root={k}
+        shape={ns.map((x) => x.m)}
+        names={c.notes}
+        bass={ns[0].m}
+        live={player.live}
+      />
+      {player.controls}
       <div className="row wrap">
-        <button className="soft" onClick={() => play([ns.map((x) => x.m)], 900)}>
+        <button className="soft" onClick={() => player.notes([ns.map((x) => x.m)])}>
           齐奏
         </button>
         <button
           className="soft"
           onClick={() =>
-            play(
+            player.notes(
               ns.map((x) => [x.m]),
-              320,
+              2,
             )
           }
         >
@@ -1502,7 +1793,16 @@ function ChordPanel({ k, id }: { k: string; id: number }) {
         </button>
         <button
           className="soft"
-          onClick={() => go({ page: 'sheet', chart: c.name + (inv ? '/' + c.notes[inv] : ''), k })}
+          onClick={() =>
+            go({
+              page: 'sheet',
+              chart: route.source
+                ? edit(route.source, route.step ?? 0, '替换', c.name + (inv ? '/' + bass : ''))
+                : c.name + (inv ? '/' + bass : ''),
+              step: route.step,
+              k: route.songKey ?? k,
+            })
+          }
         >
           查级数
         </button>
@@ -1529,9 +1829,10 @@ function Progression({
   const { go } = useNav(),
     p = progressions[id],
     cs = parseSheet(p.line, k),
-    c = cs[step],
-    play = useSound(),
-    next = cs[(step + 1) % cs.length]
+    player = usePlayer(k + ':' + id),
+    current = player.frame?.index ?? step,
+    c = player.frame?.chord ?? cs[current],
+    next = cs[(current + 1) % cs.length]
   const common = c.notes.filter((n) => next.notes.includes(n))
   return (
     <>
@@ -1543,20 +1844,30 @@ function Progression({
         {cs.map((x, i) => (
           <button
             key={i}
-            className={step === i ? 'sel' : ''}
+            className={current === i ? 'sel' : ''}
             onClick={() => {
               set(i)
-              play(playChart([x]))
+              player.start([chartFrames(cs)[i]])
             }}
           >
-            {x.name}
-            <small>{numberSymbol(x)}</small>
+            {i === current ? c.name : x.name}
+            <small>{numberSymbol(i === current ? c : x)}</small>
           </button>
         ))}
       </div>
       <span>{cs.map(roman).join(' → ')}</span>
       <p>低音　{cs.map((x) => x.bass).join(' → ')}</p>
-      <Piano classes left={[pc(c.bass)]} right={c.notes.map(pc)} />
+      <b>
+        {c.name} · {c.notes.join(' ')}　低音 {c.bass}
+      </b>
+      <Diagram
+        root={c.root}
+        shape={player.frame?.shape ?? chartFrames([c])[0].shape!}
+        bass={36 + pc(c.bass)}
+        live={player.live}
+        names={c.notes}
+      />
+      {player.controls}
       <p>
         {analyze(c, k)}　{readings(c, next)}
       </p>
@@ -1565,11 +1876,14 @@ function Progression({
         {common.length ? '可保留 ' + common.join('、') : '无共同音，可就近移动'}
       </p>
       <div className="row wrap">
-        <button className="soft" onClick={() => play(playChart(cs), 780)}>
+        <button className="soft" onClick={() => player.start(chartFrames(cs))}>
           <Play />
           试听整段
         </button>
-        <button className="soft" onClick={() => go({ page: 'sheet', chart: p.line, k })}>
+        <button
+          className="soft"
+          onClick={() => go({ page: 'sheet', chart: p.line, k, step: current })}
+        >
           逐个分析
         </button>
       </div>
@@ -1584,15 +1898,15 @@ function Progression({
           </p>
         ))}
       </details>
-      {substitutes(c, k).length > 0 && (
+      {substitutes(cs[step], k).length > 0 && (
         <details>
           <summary>替换当前和弦试听</summary>
           <p>仅作色彩对比，请核对旋律。</p>
           <div className="chips">
-            {substitutes(c, k).map((x) => (
+            {substitutes(cs[step], k).map((x) => (
               <button
                 key={x.name}
-                onClick={() => play(playChart(cs.map((y, i) => (i === step ? x : y))), 740)}
+                onClick={() => player.start(chartFrames(cs.map((y, i) => (i === step ? x : y))))}
               >
                 {x.name}
               </button>
@@ -1620,192 +1934,6 @@ function Progression({
   )
 }
 
-let draft: { input: string; k: string; to: string; id: number } | undefined
-function Sheet() {
-  const { route, go } = useNav(),
-    play = useSound()
-  const [input, U] = useState(
-      route.chart ?? draft?.input ?? 'Cmaj7 | E7 | Am7 | Gm7 C7 | Fmaj7 | Fm6 | C/G | G7',
-    ),
-    [k, K] = useState(route.k || draft?.k || 'C'),
-    [to, Z] = useState(draft?.to || 'D'),
-    [id, I] = useState(route.chart ? 0 : (draft?.id ?? 0))
-  useEffect(() => {
-    draft = { input, k, to, id }
-  }, [input, k, to, id])
-  let cs: Chord[] = [],
-    msg = ''
-  try {
-    cs = parseSheet(input, k)
-  } catch (e) {
-    msg = (e as Error).message
-  }
-  const c = cs[id] ?? cs[0],
-    line = cs.map((x) => x.degree).join(' '),
-    hits = matches(cs)
-  return (
-    <>
-      <Header title="读谱助手" sub="本地计算 · 以同主大调为级数参照，和声功能供参考。" />
-      <section className="card stack">
-        <div className="fields">
-          <Tonic k={k} set={K} />
-          <Select name="移至" items={roots} val={roots.indexOf(to)} set={(i) => Z(roots[i])} />
-        </div>
-        <textarea
-          aria-label="粘贴和弦谱"
-          rows={3}
-          value={input}
-          onChange={(e) => {
-            U(e.target.value)
-            I(0)
-          }}
-        />
-        <p>
-          空格分和弦，竖线分小节。数字谱请写 1 6m 4 5，5(7) 或 57 表示五级属七。每个和弦等时试听。
-        </p>
-        <div className="chips">
-          {['1 5/7 6m 4', 'ii7 V7 Imaj7', 'C | E7 | Am | Fm G7'].map((s) => (
-            <button
-              key={s}
-              onClick={() => {
-                U(s)
-                I(0)
-                K('C')
-              }}
-            >
-              {s}
-            </button>
-          ))}
-          <button onClick={() => U('')}>清空</button>
-        </div>
-        {msg && <p role="alert">{msg}</p>}
-        {c && (
-          <>
-            <div className="chips">
-              {cs.map((x, i) => (
-                <button
-                  key={i}
-                  className={i === id ? 'sel' : ''}
-                  onClick={() => {
-                    I(i)
-                    play(playChart([x]))
-                  }}
-                >
-                  {x.name}
-                  <small>{numberSymbol(x)}</small>
-                </button>
-              ))}
-            </div>
-            <div className="row wrap">
-              <button className="soft" onClick={() => play(playChart(cs), 700)}>
-                <Play />
-                试听
-              </button>
-              <button
-                className="primary"
-                onClick={() => go({ page: 'setup', topic: 6, direction: 1, k, chart: line })}
-              >
-                拿这段练级数
-              </button>
-            </div>
-            <div className="dataTable">
-              {['字母谱', '数字谱', '罗马数字', '纳什维尔简写', '低音线', '移至 ' + to].map(
-                (label, i) => (
-                  <div key={i}>
-                    <small>{label}</small>
-                    <b>
-                      {input
-                        .split('|')
-                        .map((bar) =>
-                          bar.trim()
-                            ? parseSheet(bar, k)
-                                .map(
-                                  (x) =>
-                                    [
-                                      x.name,
-                                      numberSymbol(x),
-                                      roman(x),
-                                      numberSymbol(x, true),
-                                      x.bass,
-                                      chord(x.degree, to).name,
-                                    ][i],
-                                )
-                                .join('　')
-                            : '',
-                        )
-                        .join(' | ')}
-                    </b>
-                  </div>
-                ),
-              )}
-            </div>
-            <small>罗马数字用大小写区分大小和弦，斜线后为实际低音。纳什维尔用 - 表示小和弦。</small>
-            <p>匹配进行　{hits.map((x) => x.title).join('、') || '尚无精确片段'}</p>
-            <p>按调内音数量推荐的大调 / 关系小调（不含节奏权重）</p>
-            <div className="chips">
-              {candidates(cs).map((x) => (
-                <button key={x.k} onClick={() => K(x.k)}>
-                  {x.k} / {scale(x.k)[5]}m
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-      {c && (
-        <section className="card stack">
-          <h2>
-            {c.name}　·　{roman(c)}
-          </h2>
-          <p>
-            {c.notes.join('　')}　低音 {c.bass}
-          </p>
-          <Piano classes left={[pc(c.bass)]} right={c.notes.map(pc)} />
-          <p>
-            {analyze(c, k)}　{readings(c, cs[id + 1])}
-          </p>
-          {substitutes(c, k).length > 0 && (
-            <>
-              <small>试换色彩 · 点按对比，最终取舍需核对旋律</small>
-              <div className="chips">
-                {[c, ...substitutes(c, k)].map((x) => (
-                  <button key={x.name} onClick={() => play(playChart([x]))}>
-                    {x.name}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="row wrap">
-            {roots.includes(c.root) && (
-              <button
-                className="soft"
-                onClick={() =>
-                  go({ page: 'book', book: 0, item: families.indexOf(c.q), k: c.root })
-                }
-              >
-                查构成与转位
-              </button>
-            )}
-            <button
-              className="soft"
-              onClick={() =>
-                go({
-                  page: 'setup',
-                  topic: 4,
-                  item: families.indexOf(c.q),
-                  k: roots.includes(c.root) ? c.root : '随机',
-                })
-              }
-            >
-              练这种和弦
-            </button>
-          </div>
-        </section>
-      )}
-    </>
-  )
-}
 export function Workspace() {
   const {
     route: { page },
