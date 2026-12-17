@@ -1,96 +1,92 @@
 <div align="center">
 
-<img src="public/logo.svg" width="66" alt="Keylab丨圈"/>
+<img src="public/logo.svg" width="64" alt="Keylab丨圈">
 
-# Keylab丨圈 · 即兴键盘练习室
+# Keylab丨圈
 
-**拿到一张和弦谱，下一拍，双手往哪儿落？**
+**随身键盘练习室 · 手机上练读谱，回到琴边练双手**
 
-Practice piano accompaniment in all 12 keys. Turn one chord chart into twenty playable patterns.
+[打开练习室](https://deltadark1.github.io/keyflow/)　·　[下载离线版](https://github.com/deltadark1/keyflow/releases/download/v0.3.0/Keyflow.html)　·　[更新日志](CHANGELOG.md)　·　[English](README.en.md)
 
-[在线练习](https://deltadark1.github.io/keyflow/) · [English](README.en.md) · [离线版](https://github.com/deltadark1/keyflow/releases/latest) · [训练路线](CURRICULUM.md) · [反馈问题](https://github.com/deltadark1/keyflow/issues)
-
-[![GitHub Pages](https://img.shields.io/badge/Keylab-v0.3.0-ef6744)](https://deltadark1.github.io/keyflow/)
-![React](https://img.shields.io/badge/React-19-202124)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)
-![Web Audio](https://img.shields.io/badge/Web_Audio-PWA-f06443)
+**v0.3.0**　 /　 5 条学习路线　 /　 74 个训练方向　 /　 20 种伴奏弹法
 
 </div>
 
-## 今天有三分钟吗？
+看到 **C → G/B → Am → F**，第二小节左手该落在哪个音？如果歌手要升到 D 调，这一格又该怎么弹？
 
-| 手边有什么 | 从这里开始 | 怎么看结果 |
-| :--- | :--- | :--- |
-| 只有手机 | 打开「今日」，先做一轮无琴短练 | 点键题自动判题，错题可在「训练」重练 |
-| 一台琴 | 切到「有琴」，在「学习」选一条路线 | 分手听示范，跟弹后自己评估 |
-| 一张和弦谱 | 在「伴奏」输入级数，换调再听一遍 | 遮住谱子，回忆下一小节 |
+Keylab丨圈（原 Keyflow）把这些问题拆成可以动手试的小练习。先在屏幕琴键上找到 B，再听低音怎样从 C 走到 B、落到 A。等坐到琴前，保留这条低音线，试着给右手换一种节奏。
 
-[**阅读练习指南 →**](docs/preview.md)　·　[下载 v0.3.0 单文件](https://github.com/deltadark1/keyflow/releases/download/v0.3.0/Keyflow.html)
-
-原 Keyflow 已更名为 **Keylab丨圈**。旧备份仍能导入，离线文件沿用 `Keyflow.html`。可在[历史标签](https://github.com/deltadark1/keyflow/tree/v0.2.0-preview.5)查看上一个预览版源码。
-
-### 经典版演示
-
-![在 E 大调的同一组和弦上切换七和弦和分解织体，观察双手音符与八分音符节奏](docs/lab.png)
-
-排练刚开始，主唱想从 E 调换到 G 调。你手里只有四个数字，键盘声部留给你自己设计。Keylab丨圈让你在同一段音乐里练三件事，读懂级数、选好位置、跟稳节拍。
-
-## 在经典版用四个和弦试一遍
-
-打开[伴奏实验室](https://deltadark1.github.io/keyflow/)，切到「经典版」，点「实验室」，输入 `1 6m 4 5`，选择 E 大调，点「应用」。先弹每小节的第一拍。
-
-| 小节 | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- |
-| 级数 | 1 | 6m | 4 | 5 |
-| E 大调 | E | C♯m | A | B |
-| 移到 G 大调 | G | Em | C | D |
-| G 调加七音 | Gmaj7 | Em7 | Cmaj7 | D7 |
-
-1. **听低音。** 选「左手」和「循环」，唱出四个根音，再跟着弹。
-2. **试两种右手。** 在长音柱式和分解和弦之间切换。绿色是左手，橙色是右手。每一格占半拍。
-3. **换调。** 先隐藏字母，再从 E 切到 G。第二小节的 6m 能不能直接落到琴键上？
-4. **留空间。** 打开「乐队编配」，勾选贝斯，比较主歌和副歌。决定哪些小节需要少弹几个音。
-
-## 在路上认键，回到琴前合手
+## 只有手机时，先练五题
 
 <table>
-<tr>
-<td width="30%"><img src="docs/scale.png" alt="手机上的五声音阶落键训练"></td>
-<td width="40%">
-
-**每天 36 题**<br>
-三轮分别练音级定位、级数与字母转换、指定低音的和弦手型。每轮覆盖十二个调或根音，可中途续练。
-
-**40 种和弦性质，17 类音阶**<br>
-核对具体八度和音阶顺序。遇到十一、十三和弦，还能比较完整构成与实弹省音。
-
-**一段谱，九种织体**<br>
-慢速、预备拍、分手、单小节循环。节奏图、键盘高亮、音频和 MIDI 导出共用同一组音乐事件。
-
-</td>
-<td width="30%"><img src="docs/mobile.png" alt="手机上的和弦时间轴与分手示范"></td>
-</tr>
+<tr><th width="33%">今日 · 选时长</th><th width="33%">学习 · 看示范</th><th width="33%">训练 · 找弱项</th></tr>
+<tr><td><img src="docs/v030/today.png" alt="今日 · 选时长"></td><td><img src="docs/v030/learn.png" alt="学习 · 看示范"></td><td><img src="docs/v030/train.png" alt="训练 · 找弱项"></td></tr>
 </table>
 
-<details>
-<summary>展开查看每日练习首页</summary>
+- **刚开始认键**　打开「学习 → 从零认键 → 看示范」，找一组相邻的两枚黑键，左侧紧挨着的白键就是 C。点「随堂练 5 题」试试。另有读谱与换调、拆解陌生和弦、听懂和弦套路、双手伴奏入门四条路线。
+- **通勤不方便开声音**　在「今日」选 3 分钟，默认做 5 题。点键可静音，短练不自动插入听辨。最多两道到期题会排进这一轮，其余跟着当前课程走。
+- **总在同一处卡住**　在「训练」搜索“低音”或“终止式”，也可以直接选「错题重练」。记住了一个调的指法，再用「十二调轮练」检验能否换调。
 
-![今日主课、训练清单、每周进度与快捷入口](docs/today.png)
+## 从一个 G/B 学会整段换调
 
-</details>
+<img align="right" width="190" src="docs/v030/bass.png" alt="G/B 换调五步的第一题，点出最低音">
 
-## 手机使用与学习记录
+在「今日」打开 **G/B 换调五步**。先自己点一次琴键，再对照下面的步骤。
 
-<img src="docs/keyflow-qr.png" width="148" alt="扫描二维码打开 Keylab丨圈 练习室">
+1. **找低音**　斜杠右边的 B 交给左手。
+2. **认转位**　B 是 G 大三和弦的三音，这是第一转位。
+3. **写级数**　在 C 大调里，G 是第 5 级，B 是第 7 级，记作 5/7。
+4. **换到 D 调**　第 5 级变成 A，第 7 级变成 C♯，得到 A/C♯。
+5. **放回乐句**　弹一遍 **D → A/C♯ → Bm → G**，听前三个低音怎样逐级下行。
 
-- 用手机浏览器打开[练习室](https://deltadark1.github.io/keyflow/)，可从分享或菜单中添加到主屏幕。首次完整加载并缓存后可离线练习。
-- 无需注册。成绩、错题和排练草稿保存在当前浏览器。换设备、换网址或清理浏览器数据前，到「我的 → 导出记录」，在目标设备上选择「导入记录」。导入会替换目标档案。
-- 公开站点不提供账号同步或在线模型。模型指导仅在自行配置后端后开启。浏览器不支持 MIDI 时可点屏幕琴，实琴跟弹用自评记录。
-- 当前伴奏采用 4/4 拍、每小节一个和弦。试听为合成键盘声部。完整乐队混音、实琴音频评分及五线谱仍在规划中。
+节奏也能单练。「点格写节奏」每拍分两格，只点新起音的位置。「练 8 拍」则让你跟着闪拍敲屏幕，看看自己越敲越快，还是越敲越慢。
 
-## 开发与验证
+<br clear="all">
 
-使用 Node.js 24，在项目根目录运行以下命令。
+## 拿到一张新谱，先听最难的两小节
+
+「读谱」默认就有上面的四个和弦。点第二格 **G/B** 看琴键，点「试听整段」听上下文。打开「调性与移调」对照 D 调的版本。换成自己的谱时，可以自己输入、选择套路，或从「我的谱库」调出。
+
+![读谱助手中的和弦、级数和键盘位置](docs/v030/chart.png)
+
+遇到陌生符号，去「字典」搜 `Dm7`，从组成音继续查关联音阶和进行。也可以搜 `Dorian` 或“巴萨诺瓦”，听一听它们的声音。字典收录 **66 类和弦、29 类音阶和 55 条进行**。
+
+## 同一段和弦，试两种练法
+
+在读谱页点「用这段和弦练双手伴奏」，把当前版本带进「伴奏」。
+
+### 无琴 · 听完以后遮住谱
+
+选「低音与和弦交替」，播放示范。时值图上排是右手，下排是左手。点某一格，单听这一刻新按下的音。然后点「遮谱点屏练习」，凭记忆找低音，再换练右手起音。核对结果即时显示，单独练习不计入专项成绩。
+
+![无琴模式的时值图、屏幕琴键与弹法选择](docs/v030/studio.png)
+
+### 有琴 · 把第二小节接到第三小节
+
+顶部切到「有琴」。先练左手 **B → A**，只听右手示范，再交换声部。用「练连接」观察右手哪些音可以留在原位，最后合手跟弹。需要多练几遍时，打开「专注练习」，放慢速度并循环。
+
+![有琴模式下的分手练习与合手跟弹](docs/v030/hands.png)
+
+**想试自己的编配？** 固定当前和弦，比较分解和弦、反拍短奏和 Bossa Nova。在「伴奏设置」把第一格 C 改成 Cadd9，切换 A 原谱与 B 实验版听差别。点「另存编配」保留最近 30 份方案，或导出整段双手 MIDI。
+
+## 怎样看懂练习结果
+
+| 练习 | 反馈 |
+| --- | --- |
+| 点键、级数、节奏落点等有明确答案的题 | 自动判题。「能力」里的总正确率包含辅助作答，独立答对另计。 |
+| 学习路线 | 每课独立答对 3 道不同题即可通过。跨日掌握情况到「能力」查看。 |
+| 稳拍 | 显示平均 BPM 和间隔偏差。设备延迟会影响结果。 |
+| 实琴跟弹 | 弹完自行评价，无需连接 MIDI。新版不会通过麦克风给演奏打分。经典训练的 MIDI 输入仍可从顶栏「经典版」进入。 |
+
+## 安装与记录迁移
+
+无需注册。手机浏览器可添加到主屏幕，首次完整缓存后可离线练习。电脑也可下载 **Keyflow.html**，用 Chrome 或 Edge 打开。为兼容旧链接，仓库和离线文件沿用原名。
+
+记录保存在当前浏览器和访问地址下。**换设备、换浏览器或从网页切到离线文件前**，先到「今日 → 记录与备份」导出，再到目标端导入。新版支持旧备份，导入会替换目标档案。公开站点不提供云同步或在线模型服务。
+
+## 本地开发
+
+使用 Node.js 24，依次运行以下命令。
 
 ```sh
 npm ci
@@ -99,12 +95,10 @@ npm run build
 npm start
 ```
 
-访问 [http://127.0.0.1:4173/](http://127.0.0.1:4173/)。构建同时生成可静态部署的 `dist/` 和可双击打开的 `Keyflow.html`。浏览器回归使用 `npm run test:browser`，非 Windows 环境需指定 `CHROME_PATH`。
+[localhost:4173](http://127.0.0.1:4173/) · `dist/` · `Keyflow.html`
 
-[使用与自托管](GUIDE.md) · [教学设计](DESIGN.md) · [验收记录](VALIDATION.md) · [参与改进](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
+构建后运行 `npm run test:browser` 和 `node tests/keylab.mjs` 验证浏览器与手机布局。非 Windows 环境请设置 `CHROME_PATH`。
 
-## 一起改进
-
-遇到一个换不顺的和弦？欢迎在 [Issues](https://github.com/deltadark1/keyflow/issues) 留下调性、几小节原创谱例和卡住的拍点。请勿附上个人备份、密钥或未经授权的歌曲资料。如果它帮你完成了一次排练，欢迎点亮 Star。
+[练习指南](docs/preview.md) · [自托管](GUIDE.md) · [参与改进](CONTRIBUTING.md) · [历史预览版源码](https://github.com/deltadark1/keyflow/tree/v0.2.0-preview.5) · [Issues](https://github.com/deltadark1/keyflow/issues)
 
 第三方依赖的许可见 [licenses.txt](public/licenses.txt)。本仓库目前未为原创代码、插画及教学内容指定再分发许可。
