@@ -1,6 +1,6 @@
-# Keylab丨圈 v0.3.0 本地试用指南
+# Keylab丨圈 v0.3.0 练习指南
 
-用 Chrome 或 Edge 打开 `preview/Keyflow.html`。在手机和电脑连到同一个可信局域网时，双击根目录的 `手机访问-本地预览.cmd`，选网卡并在手机浏览器打开显示的地址。窗口关闭即停止。该网段的设备可以读取练习页面。根目录原有 `Keyflow.html`、`手机访问.cmd` 和公开站点保持原版。
+打开[在线练习室](https://deltadark1.github.io/keyflow/)，或下载[离线版](https://github.com/deltadark1/keyflow/releases/download/v0.3.0/Keyflow.html)，用 Chrome 或 Edge 打开。
 
 ## 只有三分钟，怎么开始
 

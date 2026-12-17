@@ -1,10 +1,10 @@
 # Keylab丨圈 · Piano accompaniment practice
 
-Local v0.3.0 preview. Open `preview/Keyflow.html` to practice on screen or switch to instrument mode. The public links and stable release notes below refer to the earlier Keyflow build.
+**v0.3.0** · Start with a three-minute phone drill or follow a lesson at the keyboard. On-screen answers are checked automatically. Rate your own playing after each play-along. Formerly Keyflow, with support for older backups.
 
 [Play in the browser](https://deltadark1.github.io/keyflow/) · [中文](README.md) · [Offline build](https://github.com/deltadark1/keyflow/releases/latest)
 
-When the singer changes the key at rehearsal, can you keep the same groove? Keyflow turns a chord chart into a playable left and right hand part. The interface and teaching notes are in Simplified Chinese.
+When the singer changes the key at rehearsal, can you keep the same groove? Keylab丨圈 turns a chord chart into a playable left and right hand part. The interface and teaching notes are in Simplified Chinese.
 
 ![Chord chart and keyboard in E major](docs/lab.png)
 

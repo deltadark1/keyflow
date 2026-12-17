@@ -22,7 +22,7 @@ const field = (name) => main.getByLabel(name, { exact: true })
 const current = () => page.evaluate(() => JSON.parse(localStorage.getItem('keyflow.preview.2')))
 try {
   await page.goto(pathToFileURL('Keyflow.html').href)
-  assert.match(await page.title(), /Keylab丨圈/)
+  assert.match(await page.title(), /Keylab丨圈 v0\.3\.0/)
   await tap('有琴')
   await page.reload()
   await main.getByText('在琴边 · 双手伴奏').waitFor()

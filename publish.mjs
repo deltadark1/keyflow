@@ -63,14 +63,14 @@ const sha =
     ? prev
     : git(
         '-c',
-        'user.name=Keyflow',
+        'user.name=Keylab',
         '-c',
         'user.email=keyflow@localhost',
         'commit-tree',
         tree,
         ...(prev ? ['-p', prev] : []),
         '-m',
-        'Publish Keyflow ' + head.slice(0, 10),
+        'Publish Keylab丨圈 ' + head.slice(0, 10),
       )
 if (git('rev-parse', 'HEAD') !== head) throw Error('构建期间提交发生变化，请重新运行同步')
 const tags = git('tag', '--merged', 'HEAD', '--list', 'v*')
