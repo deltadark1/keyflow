@@ -21,6 +21,14 @@ const data = () => p.evaluate(() => JSON.parse(localStorage.getItem('keyflow.pre
 const width = async () =>
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 try {
+  await p.addInitScript(() => {
+    window.tones = []
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (when) {
+      window.tones.push(this.frequency.value)
+      return start.call(this, when)
+    }
+  })
   await p.goto(pathToFileURL('Keyflow.html').href)
   await btn('字典')
   await tap('进行')
@@ -48,8 +56,27 @@ try {
   await btn('返回')
   await btn('读谱')
   const input = field('粘贴和弦谱')
+  await tap('自己输入')
   await input.fill('C | G/B Am F')
+  await p.evaluate(() => {
+    window.tones = []
+  })
   await active.locator('.score button').nth(1).tap()
+  await active.locator('.piano .pressed').first().waitFor()
+  const lit = await active
+    .locator('.piano .pressed')
+    .evaluateAll((nodes) => nodes.map((n) => 36 + Array.from(n.parentNode.children).indexOf(n)))
+  assert.equal(lit[0], 47)
+  assert.deepEqual(
+    [...new Set(lit.map((n) => n % 12))].sort((a, b) => a - b),
+    [2, 7, 11],
+  )
+  const frequencies = await p.evaluate(() => window.tones)
+  assert.equal(frequencies.length, lit.length * 5)
+  for (const m of lit) {
+    const hz = 440 * 2 ** ((m - 69) / 12)
+    assert.ok(frequencies.some((f) => Math.abs(f - hz) < 0.01))
+  }
   await tap('查构成与转位')
   await active.getByText('B 在低音', { exact: true }).waitFor()
   await tap('练这个')
@@ -83,6 +110,7 @@ try {
   await tap('整段分解')
   await active.locator('.pressed').first().waitFor()
   await tap('停止')
+  await tap('自己输入')
   await tap('添加和弦 · 按级数或自选')
   await tap('插入')
   await btn('Dm 2m')
@@ -90,6 +118,7 @@ try {
   await tap('撤销')
   assert.equal(await input.inputValue(), 'C | G/B Am F')
   await tap('添加和弦 · 按级数或自选')
+  await tap('更多练习')
   await tap('共同音')
   await active.locator('.answer').first().tap()
   await tap('下一题')
@@ -97,7 +126,7 @@ try {
   assert.equal(await input.inputValue(), 'C | G/B Am F')
   await p.reload()
   await btn('读谱')
-  await active.locator('summary').filter({ hasText: '我的谱库' }).tap()
+  await tap('我的谱库')
   await active
     .getByText(/Gadd9\/B/)
     .first()
@@ -149,6 +178,44 @@ try {
   await tap('采用推荐计划')
   assert.equal((await data()).plan.minutes, 5)
   assert.ok((await data()).plan.focus >= 0)
+  await btn('能力')
+  await active.locator('.radar').waitFor()
+  assert.ok(await active.locator('.radar').evaluate((x) => x.getBoundingClientRect().height > 130))
+  await tap('答对用时')
+  await width()
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await p.screenshot({ path: 'report.png', fullPage: true })
+  await btn('字典')
+  await field('全局搜索').fill('Bossa Nova')
+  await active.locator('.atlas .list button').filter({ hasText: '巴萨诺瓦' }).first().tap()
+  await tap('听律动')
+  await active.locator('.piano .pressed').first().waitFor()
+  await width()
+  await btn('返回')
+  await field('全局搜索').fill('中古调式')
+  await active.locator('.atlas .list button').filter({ hasText: '多利亚' }).first().tap()
+  await active.getByRole('heading', { name: '多利亚', exact: true }).waitFor()
+  await btn('专项')
+  await active.getByText('进入专项', { exact: true }).nth(4).tap()
+  await tap('核心知识手册 · 讲解、试听与自测')
+  assert.equal(await field('选择知识点').locator('option').count(), 11)
+  await field('选择知识点').selectOption({ index: 4 })
+  await tap('听完整示范')
+  await active.locator('.handbook .pressed').first().waitFor()
+  await width()
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await p.screenshot({ path: 'lesson.png' })
+  await btn('读谱')
+  await tap('选择套路')
+  await field('进行分类').selectOption({ label: '巴萨诺瓦' })
+  await tap('大调色彩练习')
+  await btn('下一格')
+  await active.locator('.score .sel').filter({ hasText: 'G7' }).waitFor()
+  await btn('今日')
+  await active.getByText('制定计划', { exact: true }).waitFor()
+  const before = (await data()).study
+  await p.waitForTimeout(5200)
+  assert.deepEqual((await data()).study, before)
   assert.deepEqual(errors, [])
   console.log(
     'playback, history, slash bass, feedback, editor, experiments, linked drills and saved charts passed',

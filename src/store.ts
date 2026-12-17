@@ -54,6 +54,7 @@ type Run = {
   slow: number
 }
 const defaults = {
+  study: {} as Record<string, number>,
   plan: { minutes: 5, goal: 0, focus: -1 },
   scores: [] as Score[],
   recommended: -1,
@@ -114,6 +115,10 @@ export function decode(raw: string): Data {
     return v.chartMode === undefined || !!v.line
   }
   if (
+    !x.study ||
+    typeof x.study !== 'object' ||
+    Array.isArray(x.study) ||
+    !Object.values(x.study).every((n) => Number.isFinite(n) && Number(n) >= 0) ||
     !Array.isArray(x.scores) ||
     !x.scores.every(
       (s: Score) =>
@@ -313,16 +318,3 @@ export function daily() {
     limit: ratio > 0.85 ? 6 : ratio > 0.6 ? 10 : 15,
   }
 }
-let last = Date.now()
-for (const event of ['pointerdown', 'keydown', 'scroll'])
-  window.addEventListener(
-    event,
-    () => {
-      last = Date.now()
-    },
-    { passive: true },
-  )
-setInterval(() => {
-  if (!document.hidden && Date.now() - last < 120000)
-    save({ seconds: { ...data.seconds, [today()]: (data.seconds[today()] || 0) + 5 } })
-}, 5000)

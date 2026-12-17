@@ -1,3 +1,6 @@
+import { glossary, Handbook, Atlas, StyleLesson, Related, chapterFor } from './atlas'
+import { Insights, Ring, Distribution } from './insights'
+import { dailyProgress } from './study'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -67,8 +70,10 @@ function median(a: Attempt[]) {
     .map((x) => x.ms)
     .sort((a, b) => a - b)
   return ms.length
-    ? ((ms[Math.floor(ms.length / 2)] + ms[Math.floor((ms.length - 1) / 2)]) / 2000).toFixed(1) +
-        ' 秒'
+    ? Math.max(
+        0.1,
+        (ms[Math.floor(ms.length / 2)] + ms[Math.floor((ms.length - 1) / 2)]) / 2000,
+      ).toFixed(1) + ' 秒'
     : '—'
 }
 function order(log: Attempt[]) {
@@ -105,6 +110,7 @@ function Stats({ t, logs }: { t: number; logs: Attempt[] }) {
   const m = mastery(t, logs)
   return (
     <div className="topicStats">
+      <Distribution counts={m.counts} />
       <small>
         覆盖 {m.coverage} · {m.seen}/{m.total}　稳定掌握 {m.stable}
       </small>
@@ -126,7 +132,7 @@ function Stats({ t, logs }: { t: number; logs: Attempt[] }) {
   )
 }
 function PlanCard() {
-  const { plan, attempts, recommended, seconds } = useData(),
+  const { plan, attempts, recommended, study } = useData(),
     { go, route } = useNav()
   const days = new Set(attempts.map((x) => x.date))
   const date = new Date()
@@ -138,34 +144,65 @@ function PlanCard() {
   }
   const done = attempts.filter((x) => x.date === today())
   const elapsed = done.reduce((n, a) => n + (a.duration ?? a.ms), 0) / 60000
-  const pct = Math.min(100, Math.floor(((seconds[today()] ?? 0) * 100) / (60 * plan.minutes)))
+  const learning = study[today()] ?? 0
   const focus = plan.focus < 0 ? routes[plan.goal].ids[0] : plan.focus
+  const pct = dailyProgress(
+    learning,
+    plan.minutes,
+    done.length,
+    done.some((x) => x.t === focus),
+  )
+  if (route.page === 'report')
+    return (
+      <div className="card row planRow">
+        <Ring pct={pct} />
+        <div>
+          <h3>今日计划 · {routes[plan.goal].name}</h3>
+          <small>
+            学习 {Math.floor(learning / 6) / 10} / {plan.minutes} 分钟 · {done.length} 题
+          </small>
+        </div>
+      </div>
+    )
   return (
     <div className="card stack">
-      <div className="spread">
-        <h3>
-          {routes[plan.goal].name} · 今日 {pct}%
-        </h3>
+      <div className="row planRow">
+        <Ring pct={pct} />
+        <div>
+          <small>今日计划 · {routes[plan.goal].name}</small>
+          <h3>
+            学习 {Math.floor(learning / 6) / 10} / {plan.minutes} 分钟
+          </h3>
+          <small>
+            作答 {done.length} 题 · 用时 {elapsed.toFixed(1)} 分钟
+          </small>
+        </div>
         {route.page !== 'report' && (
           <button className="soft" onClick={() => go({ page: 'report' })}>
             学习档案
           </button>
         )}
       </div>
-      <progress value={pct} max={100} />
+      <div className="dailyTasks">
+        {[done.length > 0, done.some((x) => x.t === focus), learning >= plan.minutes * 60].map(
+          (v, i) => (
+            <small key={i} className={v ? 'yes' : ''}>
+              {v ? '✓' : '○'} {['完成答题', topics[focus][0], '达到时长'][i]}
+            </small>
+          ),
+        )}
+      </div>
       <small>
-        活跃 {((seconds[today()] ?? 0) / 60).toFixed(1)} / {plan.minutes} 分钟 · 作答{' '}
-        {elapsed.toFixed(1)} 分钟
+        累计答题 {days.size} 天 · 连续 {streak} 天
       </small>
-      <small>
-        {' '}
-        累计 {days.size} 天 · 连续 {streak} 天
-      </small>
-      <small>
-        {done.length ? '✓' : '○'} 短练 {done.length} 题　
-        {done.some((x) => x.t === focus) ? '✓' : '○'} {topics[focus][0]}　{pct === 100 ? '✓' : '○'}{' '}
-        达到时长
-      </small>
+      <details>
+        <summary>进度怎么算？</summary>
+        <p>
+          学习时长占 70%，答过题和练过重点各占
+          15%。练习、读谱、字典、路线与专题阅读计时。首页、统计页、后台和连续 45
+          秒无操作后暂停。作答用时包含在学习过程中，不额外相加。旧版活跃时长不计入。
+        </p>
+      </details>
       <details>
         <summary>制定计划</summary>
         <div className="fields">
@@ -238,7 +275,7 @@ function Today() {
     <>
       <div className="spread">
         <div>
-          <span className="eyeline">KEYFLOW　/　0.2 预览版 2</span>
+          <span className="eyeline">KEYFLOW　/　0.2 预览版 3</span>
           <h1>今天练点什么？</h1>
         </div>
         <button className="soft" onClick={() => go({ page: 'home' })}>
@@ -559,12 +596,9 @@ function Setup() {
     <>
       <Header title={row[0]} />
       <section className="card stack">
-        <p>{row[1]}</p>
-        <details>
-          <summary>核心知识 · 记忆技巧</summary>
-          <p>{tips[t]}</p>
-          <MiniLesson t={t} />
-          <CheckExample seed={make(t, 0, 'C', 0, 1)} />
+        <details className="lessonEntry">
+          <summary>核心知识手册 · 讲解、试听与自测</summary>
+          <Handbook t={t} />
         </details>
         {route.step != null &&
           t === 9 &&
@@ -843,7 +877,9 @@ function Exercise({
       s.trim().replaceAll('♭', 'b').replaceAll('♯', '#').replace(/\s+/g, ' ')
     const ok = q.target ? sameKeys(picked, q.target, q.order) : norm(value) === norm(q.answer)
     const ms =
-      clock.current && !q.sound ? Math.max(1, Math.round(performance.now() - clock.current)) : 0
+      clock.current && !q.sound && performance.now() - clock.current <= 45000
+        ? Math.max(1, Math.round(performance.now() - clock.current))
+        : 0
     const a = get().attempts,
       x = record(
         item,
@@ -855,7 +891,7 @@ function Exercise({
         Date.now(),
         assisted,
       )
-    x.duration = clock.current ? Math.min(300000, Math.round(performance.now() - clock.current)) : 0
+    x.duration = clock.current ? Math.min(45000, Math.round(performance.now() - clock.current)) : 0
     const next = {
       ...run,
       cursor: run.cursor + 1,
@@ -935,7 +971,9 @@ function Exercise({
                 <button onClick={() => A('')}>收起</button>
               </div>
               <p>{tips[item.t]}</p>
-              {help === '知识速查' && <MiniLesson t={item.t} />}
+              {help === '知识速查' && (
+                <Handbook t={item.t} initial={chapterFor(item.t, item.d, item.i)} />
+              )}
               {help === '详细解法' && <Solution item={item} answered={!!fb} />}
             </div>
           )}
@@ -1107,7 +1145,7 @@ function CheckExample({ seed }: { seed: Seed }) {
 }
 function Solution({ item, answered }: { item: Seed; answered: boolean }) {
   const player = usePlayer('solution')
-  const [q] = useState(() => question(item))
+  const q = question(item)
   const cs =
     item.t === 10 && item.d === 1
       ? [chord(scale(item.k)[4] + '7', item.k), chord(item.k, item.k)]
@@ -1198,10 +1236,10 @@ function Report() {
   const names = ['错题与辅助', '慢题', '到期']
   return (
     <>
-      <Header title="能力中心" sub="专项与经典版分开统计。听辨及切出页面的题目不计速度。" />
+      <Header title="能力中心" sub="专项练习 · 正确率含辅助，独立答对单独统计" />
       <div className="metrics">
         {[
-          ['累计', a.length],
+          ['累计题数', a.length],
           ['正确率', rate(a)],
           ['答对用时中位', median(a)],
           ['练习日', new Set(a.map((x) => x.date)).size],
@@ -1213,84 +1251,94 @@ function Report() {
         ))}
       </div>
       <PlanCard />
-      <section className="card stack">
-        <h2>重点巩固</h2>
-        <div className="chips">
-          {lists.map((l, i) => (
-            <button key={i} className={view === i ? 'sel' : ''} onClick={() => V(i)}>
-              {names[i]} {l.length}
-            </button>
-          ))}
-        </div>
-        {lists[view].length ? (
-          <>
-            <button className="primary" onClick={() => begin(lists[view].slice(0, 20))}>
-              <RotateCcw />
-              强化这一组
-            </button>
-            {lists[view].slice(0, 5).map((x, i) => (
-              <div key={i}>
-                <button className="spread" onClick={() => begin([x])}>
-                  {x.chartMode === undefined
-                    ? topics[x.t][x.d + 2]
-                    : '谱面 · ' + chartModes[x.chartMode]}{' '}
-                  · {x.k}　{x.ms ? (x.ms / 1000).toFixed(1) + ' 秒' : '未计时'} <ChevronRight />
-                </button>
-                <details>
-                  <summary>知识速查与解法</summary>
-                  <b>
-                    {question(x).title} · {question(x).answer}
-                  </b>
-                  <Solution item={x} answered />
-                </details>
-              </div>
+      <Insights />
+      <details className="card">
+        <summary>复习清单 · 错题、慢题和到期</summary>
+        <section className="stack">
+          <div className="chips">
+            {lists.map((l, i) => (
+              <button key={i} className={view === i ? 'sel' : ''} onClick={() => V(i)}>
+                {names[i]} {l.length}
+              </button>
             ))}
-          </>
-        ) : (
-          <p>目前没有{names[view]}。答对后按 1、3、7、21 天安排复习。</p>
-        )}
-      </section>
-      <section className="card stack">
-        <h2>专项表现</h2>
-        <p>展开对比不同方向，点一行就能重练。用时只适合同类题之间比较。</p>
-        {topics.map(([title, , ...ds], t) => {
-          const l = a.filter((x) => x.t === t)
-          return (
-            <details key={t}>
-              <summary>
-                {title}　正确率 {rate(l)} · {l.length} 题
-              </summary>
-              <Stats t={t} logs={l} />
-              {ds.map((n, d) => {
-                const r = l.filter((x) => x.d === d)
-                return (
-                  <button
-                    key={d}
-                    className="reportRow"
-                    onClick={() => go({ page: 'setup', topic: t, direction: d })}
-                  >
-                    {n}
-                    <small>
-                      正确率 {rate(r)} · {median(r)}
-                    </small>
+          </div>
+          {lists[view].length ? (
+            <>
+              <button className="primary" onClick={() => begin(lists[view].slice(0, 20))}>
+                <RotateCcw />
+                强化这一组
+              </button>
+              {lists[view].slice(0, 5).map((x, i) => (
+                <div key={view + '-' + i + '-' + x.at}>
+                  <button className="spread" onClick={() => begin([x])}>
+                    {x.chartMode === undefined
+                      ? topics[x.t][x.d + 2]
+                      : '谱面 · ' + chartModes[x.chartMode]}{' '}
+                    · {x.k}　{x.ms ? (x.ms / 1000).toFixed(1) + ' 秒' : '未计时'} <ChevronRight />
                   </button>
-                )
-              })}
-            </details>
-          )
-        })}
-      </section>
-      <PatternsReport a={a} />
-      <section className="card stack">
-        <h2>按调性 / 根音</h2>
-        <div className="kgrid">
-          {roots.map((k) => (
-            <span key={k}>
-              {k}　{rate(a.filter((x) => x.k === k))}
-            </span>
-          ))}
-        </div>
-      </section>
+                  <details>
+                    <summary>知识速查与解法</summary>
+                    <details>
+                      <summary>打开本题知识手册</summary>
+                      <Handbook t={x.t} initial={chapterFor(x.t, x.d, x.i)} />
+                    </details>
+                    <b>
+                      {question(x).title} · {question(x).answer}
+                    </b>
+                    <Solution item={x} answered />
+                  </details>
+                </div>
+              ))}
+            </>
+          ) : (
+            <p>目前没有{names[view]}。答对后按 1、3、7、21 天安排复习。</p>
+          )}
+        </section>
+      </details>
+      <details className="card">
+        <summary>更多数据 · 各方向、调性与练习日</summary>
+        <section className="stack">
+          <h2>专项表现</h2>
+          <p>展开对比不同方向，点一行就能重练。用时只适合同类题之间比较。</p>
+          {topics.map(([title, , ...ds], t) => {
+            const l = a.filter((x) => x.t === t)
+            return (
+              <details key={t}>
+                <summary>
+                  {title}　正确率 {rate(l)} · {l.length} 题
+                </summary>
+                <Stats t={t} logs={l} />
+                {ds.map((n, d) => {
+                  const r = l.filter((x) => x.d === d)
+                  return (
+                    <button
+                      key={d}
+                      className="reportRow"
+                      onClick={() => go({ page: 'setup', topic: t, direction: d })}
+                    >
+                      {n}
+                      <small>
+                        正确率 {rate(r)} · {median(r)}
+                      </small>
+                    </button>
+                  )
+                })}
+              </details>
+            )
+          })}
+        </section>
+        <PatternsReport a={a} />
+        <section className="card stack">
+          <h2>按调性 / 根音</h2>
+          <div className="kgrid">
+            {roots.map((k) => (
+              <span key={k}>
+                {k}　{rate(a.filter((x) => x.k === k))}
+              </span>
+            ))}
+          </div>
+        </section>
+      </details>
       <button className="soft" onClick={() => go({ page: 'me' })}>
         经典档案 · 导入与导出
       </button>
@@ -1298,57 +1346,34 @@ function Report() {
   )
 }
 
-const glossary = [
-  [
-    '挂留与附加音',
-    'sus4 用四音代替三音，add11 保留三音并增加十一音。对照 Csus4 和 Cadd11 的 E。',
-    4,
-  ],
-  ['九和弦与加九', 'C9 包含 Bb，Cadd9 没有七音。maj9 则用大七音 B。', 4],
-  [
-    '扩展和弦的省略',
-    '字典按完整叠置列音。实弹 13 常保留三、七、十三音，交给贝斯演奏根音时还可省根。',
-    4,
-  ],
-  [
-    '变化属七 · alt',
-    '7alt 是变化属和弦的集合写法，常改变五音和九音。可查 G7b9、G7#5#9 等具体实例，不能反推唯一音集。',
-    4,
-  ],
-  [
-    '复合和弦 · 上层结构',
-    '例如在 C7 骨架 E、Bb 上叠 D 大三和弦 D、F#、A，可得到九、升十一、十三色彩。这里斜线单独表示低音。',
-    5,
-  ],
-  [
-    'Shell 与无根音排列',
-    'Shell 常取根、三、七。已有贝斯时可仅留三、七，或加入九、十三构成无根音排列。',
-    5,
-  ],
-  [
-    '共同音与最小移动',
-    'C E G 到 C E A 只动最高音。开放排列可把中声部移高八度，音区改变不必改变和弦性质。',
-    5,
-  ],
-  ['副属与借用', 'C 调中 E7 接 Am，G# 指向 A，可视作 V7/vi。Fm 接 C 则可从同主小调借来。', 10],
-  [
-    '固定唱名与首调',
-    'G 大调里的 D，固定唱名 re，首调 sol。单个音的 5 是音级，数字和弦谱的 5 表示该级大三和弦。',
-    0,
-  ],
-  [
-    '移调与转调',
-    '整段搬到新主音是移调；曲中确立新的调性中心是转调。单独一个调外音不足以证明转调。',
-    8,
-  ],
-  ['等音与拼写', 'C 到 F# 为增四，C 到 Gb 为减五。两者同键，写谱时用字母跨度区别。', 1],
-  ['旋律小调', '古典常见上行升六、七，下行还原为自然小调；爵士旋律小调一般上下行相同。', 3],
-] as const
 function Book() {
+  const { route, go } = useNav()
+  if (route.mode === 'style')
+    return (
+      <>
+        <Header title="音乐风格" />
+        <StyleLesson id={route.item ?? 0} />
+      </>
+    )
+  if (route.mode === 'lesson')
+    return (
+      <>
+        <Header title={topics[route.topic!][0]} />
+        <section className="card stack">
+          <Handbook t={route.topic!} initial={route.item} />
+          <button className="primary" onClick={() => go({ page: 'setup', topic: route.topic })}>
+            进入专项
+          </button>
+        </section>
+      </>
+    )
+  return <Directory />
+}
+function Directory() {
   const { route, go } = useNav(),
     { stars } = useData(),
     [b, B] = useState(route.book ?? 0),
-    [id, I] = useState(route.item ?? 0),
+    [id, I] = useState(route.item ?? (route.book === 4 ? 7 : 0)),
     [k, K] = useState(route.k ?? 'C'),
     [term, T] = useState(''),
     [group, G] = useState('全部'),
@@ -1368,7 +1393,7 @@ function Book() {
   function tab(v: number) {
     B(v)
     Bass(undefined)
-    I(0)
+    I(v === 4 ? 7 : 0)
     G('全部')
     T('')
     J(0)
@@ -1459,6 +1484,7 @@ function Book() {
           ' 条进行'
         }
       />
+      <Atlas />
       <div className="chips">
         {tabs.map((n, i) => (
           <button key={i} className={b === i ? 'sel' : ''} onClick={() => tab(i)}>
@@ -1695,6 +1721,7 @@ function Book() {
                 </div>
               </>
             )}
+            {b === 0 && <Related k={k} id={id} />}
             {b === 6 && <p>{glossary[id][1]}</p>}
             <div className="row wrap">
               <button className="primary" onClick={() => train()}>
@@ -1737,13 +1764,15 @@ function ChordPanel({
       ? '附加色彩音，保留三音，不自动补七音。'
       : q.includes('dim') || q.includes('b5')
         ? '注意降五或减七与根音的紧张关系。'
-        : q.startsWith('7')
-          ? '常用于属功能，听三音与七音如何解决。'
-          : q.includes('13') || q.includes('11') || q.includes('9')
-            ? '延伸音按理论列全，实际伴奏可精简。'
-            : q.startsWith('m') && !q.startsWith('maj')
-              ? '小三度决定小和弦的底色。'
-              : '对照音程公式与下方琴键，听各音的距离。'
+        : q === '7no3'
+          ? '省去三音后，单凭这一组键很难判断大小调色彩。'
+          : q.startsWith('7')
+            ? '常用于属功能，听三音与七音如何解决。'
+            : q.includes('13') || q.includes('11') || q.includes('9')
+              ? '延伸音按理论列全，实际伴奏可精简。'
+              : q.startsWith('m') && !q.startsWith('maj')
+                ? '小三度决定小和弦的底色。'
+                : '对照音程公式与下方琴键，听各音的距离。'
   return (
     <>
       <div className="noteStrip">
@@ -1771,7 +1800,7 @@ function ChordPanel({
       <Diagram
         root={k}
         shape={ns.map((x) => x.m)}
-        names={c.notes}
+        names={bass ? [bass, ...c.notes] : c.notes}
         bass={ns[0].m}
         live={player.live}
       />

@@ -1,5 +1,5 @@
 import { Interval, Note } from 'tonal'
-import { chord, keys, scale, pc, mod, degrees, qualities } from './theory'
+import { bassLabels, chord, keys, scale, pc, mod, degrees, qualities } from './theory'
 import { families, scales } from './rotation'
 import {
   chordNames,
@@ -264,16 +264,7 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
     if (chartMode === 1) return keyQ('点出 ' + c.name + ' 的和弦组成音，不另加低音', c.notes, why)
     if (chartMode === 2) {
       const idx = c.notes.findIndex((n) => pc(n) === pc(c.bass))
-      const labels = [
-        '非和弦低音',
-        '原位',
-        '第一转位',
-        '第二转位',
-        '第三转位',
-        '第 5 音在下',
-        '第 6 音在下',
-        '第 7 音在下',
-      ]
+      const labels = ['非和弦低音', ...bassLabels(c)]
       return ask(
         c.name + ' 的低音位置？',
         labels[idx + 1],
@@ -451,15 +442,7 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
   if (t === 5) {
     const c = chord(k + (d < 2 || d === 4 ? invFamilies[i] : '7'), k),
       p = j % c.notes.length,
-      labels = [
-        '原位',
-        '第一转位',
-        '第二转位',
-        '第三转位',
-        '第 5 音在下',
-        '第 6 音在下',
-        '第 7 音在下',
-      ].slice(0, c.notes.length)
+      labels = bassLabels(c)
     if (!d)
       return ask(c.name + ' ' + labels[p] + ' 的最低音？', c.notes[p], c.notes, c.notes.join(' '))
     if (d === 1)

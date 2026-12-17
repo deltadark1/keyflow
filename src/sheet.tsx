@@ -15,7 +15,17 @@ import {
   chordNames,
   formula,
 } from './library'
-import { pc, scale, degrees, keys, chord, qualities, analyze, type Chord } from './theory'
+import {
+  bassLabel,
+  pc,
+  scale,
+  degrees,
+  keys,
+  chord,
+  qualities,
+  analyze,
+  type Chord,
+} from './theory'
 import { usePlayer, Diagram } from './playback'
 import {
   options,
@@ -47,6 +57,9 @@ export function Sheet() {
       : (draft ?? { input: 'C G/B Am F', k: 'C', id: 0 }),
   )
   const { input, k, id } = doc
+  const [panel, show] = useState(-1),
+    [settings, configure] = useState(false),
+    [more, expand] = useState(-1)
   const [to, Z] = useState('D'),
     [history, undo] = useState<
       { doc: SheetState; original?: SheetState; arrangement: Arrangement }[]
@@ -60,7 +73,7 @@ export function Sheet() {
     [saved, S] = useState(''),
     [group, G] = useState(0),
     [open, W] = useState(false),
-    [auto, A] = useState(false),
+    [auto, A] = useState(true),
     [picks, P] = useState<Record<number, number>>({}),
     [mode, M] = useState(1),
     [color, C] = useState(''),
@@ -73,7 +86,7 @@ export function Sheet() {
   function arrange(next?: Arrangement) {
     P(next?.picks ?? {})
     W(next?.open ?? false)
-    A(next?.auto ?? false)
+    A(next?.auto ?? true)
     M(next?.mode ?? 1)
   }
   function remember() {
@@ -162,115 +175,169 @@ export function Sheet() {
   const visible = progressions.filter((p) => !group || p.group === groups[group])
   const canAdd = !msg && (!cs.length || op === 2 || cs.length < 64)
   const symbols = cs.map((x) => numberSymbol(x)).join(' ')
+  function jump(i: number) {
+    setDoc({ ...doc, id: i })
+    player.start([normal[i]])
+  }
+  function practice(a: number) {
+    begin(
+      span(a === 5 ? 12 : cs.length).map((i) => ({
+        t: chartTopics[a],
+        d: [0, 2, 1, 2, 1, 2, 4, 2][a],
+        k,
+        i: 0,
+        j: a === 5 ? (pc(k) + i + 1) % 12 : (id + i) % cs.length,
+        line: symbols,
+        chartMode: a,
+      })),
+    )
+  }
+  const recommended = base?.slash ? 2 : base?.notes.length > 3 ? 0 : cs.length > 1 ? 3 : 1
   return (
     <>
-      <Header title="读谱助手" sub="大调参照 · 一格一个和弦，按等时试听" />
+      <Header title="读谱助手" sub="选一段谱，点和弦看琴键，再挑一处练习。" />
       <section className="card stack reader">
-        <div className="fields keyRow">
-          <Tonic k={k} set={(key) => write({ ...doc, k: key })} />
-          <Select name="移至" items={roots} val={roots.indexOf(to)} set={(i) => Z(roots[i])} />
-        </div>
-        <textarea
-          rows={2}
-          aria-label="粘贴和弦谱"
-          placeholder="粘贴和弦，空格分隔，竖线分小节"
-          value={input}
-          onChange={(e) => load(e.target.value)}
-        />
-        <div className="row wrap editActions">
-          <button className="soft" onClick={() => load('')}>
-            清空
-          </button>
-          <button
-            className="soft"
-            disabled={!history.length}
-            onClick={() => {
-              const prior = history.at(-1)!
-              setDoc(prior.doc)
-              undo(history.slice(0, -1))
-              arrange(prior.arrangement)
-              B(prior.original)
-              S('')
-            }}
-          >
-            撤销
-          </button>
-          <button className="soft" disabled={!base} onClick={saveScore}>
-            另存方案
-          </button>
-        </div>
-        {saved && <small role="status">{saved}</small>}
-        <details>
-          <summary>添加和弦 · 按级数或自选</summary>
-          <div className="stack">
-            <div className="chips">
-              {['左移', '右移', '删除'].map((x, i) => (
-                <button
-                  key={x}
-                  disabled={!base || (i === 0 ? !id : i === 1 ? id === cs.length - 1 : false)}
-                  onClick={() => change(x)}
-                >
-                  {x}
-                </button>
-              ))}
-            </div>
-            <div className="chips">
-              {operations.map((s, i) => (
-                <button key={s} className={op === i ? 'sel' : ''} onClick={() => O(i)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-            <small>
-              插入到选中格之前，替换只改当前格。数字 5(7) 表示五级属七，5/7 指定七级低音。
-            </small>
-            <div className="chips">
-              {degrees.map((s) => (
-                <button key={s} disabled={!canAdd} onClick={() => add(s)}>
-                  {chord(s, k).name} <small>{s}</small>
-                </button>
-              ))}
-            </div>
-            <div className="fields">
-              <Select name="根音" items={roots} val={root} set={R} />
-              <Select
-                name="性质"
-                items={families.map((q, i) => roots[root] + q + ' · ' + chordNames[i])}
-                val={quality}
-                set={Q}
-              />
-              <Select name="低音" items={['跟随根音', ...roots]} val={low} set={L} />
-            </div>
+        <div className="sourceTabs">
+          {['自己输入', '选择套路', '我的谱库'].map((name, i) => (
             <button
-              className="primary"
-              disabled={!canAdd}
-              onClick={() =>
-                add(roots[root] + families[quality] + (low ? '/' + roots[low - 1] : ''))
-              }
+              key={i}
+              aria-pressed={panel === i}
+              onClick={() => {
+                player.clear()
+                show(panel === i ? -1 : i)
+              }}
             >
-              {operations[op]} {roots[root] + families[quality] + (low ? '/' + roots[low - 1] : '')}
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="spread">
+          <b>
+            {k} 大调参照 · {cs.length} 格
+          </b>
+          <button className="soft" onClick={() => configure(!settings)}>
+            调性与移调
+          </button>
+        </div>
+        {settings && (
+          <div className="exampleBox">
+            <div className="fields keyRow">
+              <Tonic k={k} set={(key) => write({ ...doc, k: key })} />
+              <Select name="移至" items={roots} val={roots.indexOf(to)} set={(i) => Z(roots[i])} />
+            </div>
+            <small>改主音会重新解释数字谱。移调结果保留低音关系。</small>
+            {base && <p>{cs.map((x) => chord(x.degree, to).name).join('　')}</p>}
+          </div>
+        )}
+        <div className="stack editSheet" hidden={panel !== 0}>
+          <textarea
+            rows={2}
+            aria-label="粘贴和弦谱"
+            placeholder="粘贴和弦，空格分隔，竖线分小节"
+            value={input}
+            onChange={(e) => load(e.target.value)}
+          />
+          <div className="row wrap editActions">
+            <button className="soft" onClick={() => load('')}>
+              清空
+            </button>
+            <button
+              className="soft"
+              disabled={!history.length}
+              onClick={() => {
+                const prior = history.at(-1)!
+                setDoc(prior.doc)
+                undo(history.slice(0, -1))
+                arrange(prior.arrangement)
+                B(prior.original)
+                S('')
+              }}
+            >
+              撤销
+            </button>
+            <button className="primary" disabled={!base} onClick={() => show(-1)}>
+              完成输入
             </button>
           </div>
-        </details>
-        <details>
-          <summary>
-            进行库 · {progressions.length} 条 / 我的谱库 · {scores.length}
-          </summary>
-          <div className="stack">
-            <Select name="进行分类" items={groups} val={group} set={G} />
-            <label className="field">
-              选择整段
-              <select aria-label="选择整段" value="" onChange={(e) => load(e.target.value)}>
-                <option value="" disabled>
-                  选一条进行载入
-                </option>
-                {visible.map((p) => (
-                  <option key={p.line} value={p.line}>
-                    {p.title} · {p.line}
-                  </option>
+
+          <details>
+            <summary>添加和弦 · 按级数或自选</summary>
+            <div className="stack">
+              <div className="chips">
+                {['左移', '右移', '删除'].map((x, i) => (
+                  <button
+                    key={x}
+                    disabled={!base || (i === 0 ? !id : i === 1 ? id === cs.length - 1 : false)}
+                    onClick={() => change(x)}
+                  >
+                    {x}
+                  </button>
                 ))}
-              </select>
-            </label>
+              </div>
+              <div className="chips">
+                {operations.map((s, i) => (
+                  <button key={s} className={op === i ? 'sel' : ''} onClick={() => O(i)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <small>
+                插入到选中格之前，替换只改当前格。数字 5(7) 表示五级属七，5/7 指定七级低音。
+              </small>
+              <div className="chips">
+                {degrees.map((s) => (
+                  <button key={s} disabled={!canAdd} onClick={() => add(s)}>
+                    {chord(s, k).name} <small>{s}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="fields">
+                <Select name="根音" items={roots} val={root} set={R} />
+                <Select
+                  name="性质"
+                  items={families.map((q, i) => roots[root] + q + ' · ' + chordNames[i])}
+                  val={quality}
+                  set={Q}
+                />
+                <Select name="低音" items={['跟随根音', ...roots]} val={low} set={L} />
+              </div>
+              <button
+                className="primary"
+                disabled={!canAdd}
+                onClick={() =>
+                  add(roots[root] + families[quality] + (low ? '/' + roots[low - 1] : ''))
+                }
+              >
+                {operations[op]}{' '}
+                {roots[root] + families[quality] + (low ? '/' + roots[low - 1] : '')}
+              </button>
+            </div>
+          </details>
+        </div>
+        {panel === 1 && (
+          <div className="stack exampleBox">
+            <small>共 {progressions.length} 条进行 · 点击载入当前调</small>
+            <Select name="进行分类" items={groups} val={group} set={G} />
+            <div className="list">
+              {visible.map((p) => (
+                <button
+                  key={p.line}
+                  onClick={() => {
+                    load(p.line)
+                    show(-1)
+                    T(0)
+                  }}
+                >
+                  <b>{p.title}</b>
+                  <small>{p.line}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {panel === 2 && (
+          <div className="stack exampleBox">
+            <small>保存在本机 · {scores.length} 份</small>
             <input placeholder="给当前谱面命名" value={title} onChange={(e) => N(e.target.value)} />
             <button className="soft" onClick={saveScore} disabled={!base}>
               保存到我的谱库
@@ -284,6 +351,8 @@ export function Sheet() {
                     onClick={() => {
                       load(s.input, s.k)
                       arrange(s.arrangement)
+                      show(-1)
+                      T(0)
                     }}
                   >
                     {s.k} · {s.title}
@@ -307,7 +376,7 @@ export function Sheet() {
                 </div>
               ))}
           </div>
-        </details>
+        )}
         {msg && <p role="alert">{msg}</p>}
         {base && (
           <>
@@ -326,16 +395,34 @@ export function Sheet() {
                 </button>
               ))}
             </div>
-            <div className="row wrap">
+            <div className="row playerRow">
+              <button
+                className="soft"
+                aria-label="上一格"
+                onClick={() => jump((id + cs.length - 1) % cs.length)}
+              >
+                ‹
+              </button>
               <button className="primary" onClick={() => player.start(normal)}>
                 试听整段
               </button>
-              {player.controls}
+              <button
+                className="soft"
+                aria-label="下一格"
+                onClick={() => jump((id + 1) % cs.length)}
+              >
+                ›
+              </button>
+              <button className="soft" onClick={saveScore}>
+                另存方案
+              </button>
             </div>
+            {saved && <small role="status">{saved}</small>}
+            {player.controls}
             <div className="stack monitor">
               <div className="spread">
                 <h2>
-                  {c.name}　·　{roman(c)}
+                  {c.name}　<small>{bassLabel(c)}</small>
                 </h2>
                 <small>
                   {frame?.version} 第 {index + 1} 格 · 低音 {c.bass}
@@ -343,7 +430,7 @@ export function Sheet() {
               </div>
               <b>
                 {c.notes.join(' · ')}　
-                <small>{c.notes.map((n) => chord(n, k).base).join(' · ')}</small>
+                <small>　音级 {c.notes.map((n) => chord(n, k).base).join(' · ')}</small>
               </b>
               <Diagram
                 ceiling={tab === 3 ? Math.max(72, ...seq.flatMap((x) => x.notes)) : open ? 84 : 72}
@@ -352,8 +439,8 @@ export function Sheet() {
                 names={[...c.notes, c.bass]}
                 bass={36 + pc(c.bass)}
                 live={player.live}
-                added={changes?.added.map(pc)}
-                removed={changes?.removed.map(pc)}
+                added={index === id ? changes?.added.map(pc) : undefined}
+                removed={index === id ? changes?.removed.map(pc) : undefined}
               />
             </div>
             <div className="chips">
@@ -369,7 +456,18 @@ export function Sheet() {
                   {chordNames[families.indexOf(c.q)]}　{formula('1P ' + qualities[c.q])}
                 </b>
                 <p>
-                  {analyze(c, k)}　{readings(c, cs[index + 1])}
+                  {roman(c)} · {analyze(c, k)}　
+                  {c.slash
+                    ? c.notes.some((n) => pc(n) === pc(c.bass))
+                      ? '最低音 ' +
+                        c.bass +
+                        ' 是公式中的第 ' +
+                        (c.notes.findIndex((n) => pc(n) === pc(c.bass)) + 1) +
+                        ' 个音，根音仍为 ' +
+                        c.root +
+                        '。'
+                      : '左手单独弹 ' + c.bass + '，右手保留 ' + c.root + c.q + '。'
+                    : readings(c, cs[index + 1])}
                 </p>
                 <div className="row wrap">
                   <button className="soft" onClick={() => player.start([normal[id]])}>
@@ -585,109 +683,119 @@ export function Sheet() {
       </section>
       {base && (
         <>
-          <section className="card stack">
-            <h2>
-              整段移调 · {k} → {to}
-            </h2>
-            <b>{cs.map((x) => chord(x.degree, to).name).join('　')}</b>
-            <details>
-              <summary>整段分析 · 谱式与连接</summary>
-              <div className="dataTable">
-                {['字母谱', '数字谱', '罗马数字', '纳什维尔简写', '低音线'].map((s, i) => (
-                  <div key={s}>
-                    <small>{s}</small>
-                    <b>
-                      {input
-                        .split('|')
-                        .map((bar) =>
-                          bar.trim()
-                            ? parseSheet(bar, k)
-                                .map(
-                                  (x) =>
-                                    [
-                                      x.name,
-                                      numberSymbol(x),
-                                      roman(x),
-                                      numberSymbol(x, true),
-                                      x.bass,
-                                    ][i],
-                                )
-                                .join('　')
-                            : '',
-                        )
-                        .join(' | ')}
-                    </b>
-                  </div>
-                ))}
-              </div>
-              <p>{tips[7]} 罗马数字小写表示小或减和弦，纳什维尔用 - 表示小和弦。</p>
-              <p>
-                候选调（按音集重合）　
-                {candidates(cs)
-                  .map((x) => x.k + ' / ' + scale(x.k)[5] + 'm')
-                  .join('、')}
-              </p>
-              <p>
-                匹配进行　
-                {matches(cs)
-                  .map((p) => p.title)
-                  .join('、') || '暂无精确片段'}
-              </p>
-              {cs.map((x, i) => {
-                const next = cs[i + 1]
-                return (
-                  <p className="analysisLine" key={i}>
-                    <b>
-                      {i + 1}　{x.name}
-                    </b>
-                    　{analyze(x, k)}　{readings(x, next)}
-                    <br />
-                    {next && (
-                      <>
-                        共同音 {common(x, next).join('、') || '无'}。可试 {link(x, next)}。
-                      </>
-                    )}
-                    {!x.q ? '可试 add9 增加空间。' : x.q === 'm' ? '可试 m7 柔化长音。' : ''}
-                  </p>
-                )
-              })}
-              <small>
-                先用就近连接保留共同音，慢歌试上行分解，密集段落用齐奏。经过音和替代和弦需核对旋律。
-              </small>
-            </details>
-            <button
-              className="primary"
-              onClick={() => go({ page: 'setup', topic: 6, direction: 1, k, chart: symbols })}
-            >
-              拿这段练级数
+          <section className="card stack destination">
+            <small>
+              建议先练 ·{' '}
+              {base.slash
+                ? '听清斜杠指定的最低音'
+                : base.notes.length > 3
+                  ? '拆开延伸音和基本结构'
+                  : cs.length > 1
+                    ? '找相邻和弦能保留的音'
+                    : '先在键盘上找到组成音'}
+            </small>
+            <button className="primary" onClick={() => practice(recommended)}>
+              练这段 · {chartModes[recommended]} →
             </button>
-            <h3>按这段谱训练</h3>
-            <div className="chips">
-              {chartModes.map((s, a) => (
+            <div className="sourceTabs">
+              {['整段分析', '更多练习'].map((n, i) => (
                 <button
-                  key={s}
-                  onClick={() =>
-                    begin(
-                      span(a === 5 ? 12 : cs.length).map((i) => ({
-                        t: chartTopics[a],
-                        d: [0, 2, 1, 2, 1, 2, 4, 2][a],
-                        k,
-                        i: 0,
-                        j: a === 5 ? (pc(k) + i + 1) % 12 : (id + i) % cs.length,
-                        line: symbols,
-                        chartMode: a,
-                      })),
-                    )
-                  }
+                  key={i}
+                  aria-pressed={more === i}
+                  onClick={() => expand(more === i ? -1 : i)}
                 >
-                  {s}
+                  {n}
                 </button>
               ))}
             </div>
-            {keys.includes(k) && (
-              <button className="soft" onClick={() => go({ page: 'lab', k, chart: symbols })}>
-                带到伴奏实验室 · 跟弹自评
-              </button>
+            {more === 0 && (
+              <div className="stack">
+                <div className="dataTable">
+                  {['字母谱', '数字谱', '罗马数字', '纳什维尔简写', '低音线'].map((s, i) => (
+                    <div key={s}>
+                      <small>{s}</small>
+                      <b>
+                        {input
+                          .split('|')
+                          .map((bar) =>
+                            bar.trim()
+                              ? parseSheet(bar, k)
+                                  .map(
+                                    (x) =>
+                                      [
+                                        x.name,
+                                        numberSymbol(x),
+                                        roman(x),
+                                        numberSymbol(x, true),
+                                        x.bass,
+                                      ][i],
+                                  )
+                                  .join('　')
+                              : '',
+                          )
+                          .join(' | ')}
+                      </b>
+                    </div>
+                  ))}
+                </div>
+                <p>{tips[7]} 罗马数字小写表示小或减和弦，纳什维尔用 - 表示小和弦。</p>
+                <p>
+                  候选调（按音集重合）　
+                  {candidates(cs)
+                    .map((x) => x.k + ' / ' + scale(x.k)[5] + 'm')
+                    .join('、')}
+                </p>
+                <p>
+                  匹配进行　
+                  {matches(cs)
+                    .map((p) => p.title)
+                    .join('、') || '暂无精确片段'}
+                </p>
+                {cs.map((x, i) => {
+                  const next = cs[i + 1]
+                  return (
+                    <p className="analysisLine" key={i}>
+                      <b>
+                        {i + 1}　{x.name}
+                      </b>
+                      　{analyze(x, k)}　{readings(x, next)}
+                      <br />
+                      {next && (
+                        <>
+                          共同音 {common(x, next).join('、') || '无'}。可试 {link(x, next)}。
+                        </>
+                      )}
+                      {!x.q ? '可试 add9 增加空间。' : x.q === 'm' ? '可试 m7 柔化长音。' : ''}
+                    </p>
+                  )
+                })}
+                <small>
+                  先用就近连接保留共同音，慢歌试上行分解，密集段落用齐奏。经过音和替代和弦需核对旋律。
+                </small>
+              </div>
+            )}
+            {more === 1 && (
+              <div className="stack">
+                <button
+                  className="primary"
+                  onClick={() => go({ page: 'setup', topic: 6, direction: 1, k, chart: symbols })}
+                >
+                  拿这段练级数
+                </button>
+                <h3>按这段谱训练</h3>
+                <div className="chips">
+                  {chartModes.map((s, a) => (
+                    <button key={s} onClick={() => practice(a)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+                {keys.includes(k) && (
+                  <button className="soft" onClick={() => go({ page: 'lab', k, chart: symbols })}>
+                    带到伴奏实验室 · 跟弹自评
+                  </button>
+                )}
+              </div>
             )}
           </section>
         </>

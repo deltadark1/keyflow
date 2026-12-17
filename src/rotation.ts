@@ -1,5 +1,5 @@
 import { Note, Interval } from 'tonal'
-import { additions, chord, degrees, keys, qualities, pc } from './theory'
+import { bassLabels, additions, chord, degrees, keys, qualities, pc } from './theory'
 import { compact } from './voice'
 import type { Question } from './store'
 
@@ -134,16 +134,7 @@ export function scaleTones(k: string, idx: number) {
     .map((i) => ({ m: 48 + pc(k) + Interval.semitones(i)!, n: Note.transpose(k, i) }))
 }
 export function positions(q: string) {
-  return qualities[q]
-    .split(' ')
-    .concat('1P')
-    .map((_, i) =>
-      i === 0
-        ? '原位'
-        : qualities[q].includes('9') || qualities[q].includes('11') || qualities[q].includes('13')
-          ? '第 ' + (i + 1) + ' 个构成音在低音'
-          : '第 ' + i + ' 转位',
-    )
+  return bassLabels(chord('C' + q, 'C'))
 }
 export function drillTones(q: Question) {
   if (q.scaleId != null) return scaleTones(q.k, q.scaleId)

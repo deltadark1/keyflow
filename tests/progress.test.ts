@@ -42,6 +42,7 @@ test('复习间隔、重新出错、学习日幂等与备份', async () => {
     delete old.attempts
     delete old.stars
     delete old.run
+    delete old.study
     delete old.plan
     delete old.scores
     delete old.recommended

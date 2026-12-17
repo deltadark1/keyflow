@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { Activity as Screen, useLayoutEffect, useState, useEffect, useRef } from 'react'
+import { useStudyTime } from './study'
 import { createRoot } from 'react-dom/client'
 import {
   House,
@@ -335,6 +336,7 @@ function App() {
     [topic, C] = useState('')
   const route = history.at(-1)!,
     page = route.page
+  useStudyTime(page)
   const scroll = useRef(new WeakMap<Route, number>())
   const [epoch, reset] = useState(0)
   function show(next: Route[]) {

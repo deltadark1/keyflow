@@ -159,7 +159,7 @@ export function color(c: Chord, mode: string, k: string) {
   return chord(c.base + q + (c.slash ? '/' + c.degree.split('/')[1] : ''), k)
 }
 export function analyze(c: Chord, k: string) {
-  const out = c.notes.filter((n) => !scale(k).includes(n))
+  const out = [...new Set([...c.notes, c.bass])].filter((n) => !scale(k).includes(n))
   const family = ['主', '下属', '主的延伸', '下属', '属', '主的延伸', '属'][Number(c.base) - 1]
   return out.length
     ? '调外音 ' + out.join('、') + '，请核对旋律'
@@ -171,4 +171,34 @@ export function label(m: number, n: string) {
   const natural = 'C D EF G A B'.indexOf(n[0])
   const offset = [...n.slice(1)].reduce((a, x) => a + (x === '#' ? 1 : -1), 0)
   return n + ((m - natural - offset) / 12 - 1)
+}
+
+export function bassLabels(c: Chord) {
+  const standard = [
+    '',
+    'm',
+    'dim',
+    'aug',
+    '7',
+    'maj7',
+    'm7',
+    'mMaj7',
+    'dim7',
+    'm7b5',
+    'maj7#5',
+    'maj7b5',
+    '7#5',
+    '7b5',
+  ].includes(c.q)
+  return c.notes.map((n, i) =>
+    standard
+      ? ['原位', '第一转位', '第二转位', '第三转位'][i]
+      : i
+        ? '公式第 ' + (i + 1) + ' 音在下'
+        : '根音在下',
+  )
+}
+export function bassLabel(c: Chord) {
+  const i = c.notes.findIndex((n) => pc(n) === pc(c.bass))
+  return bassLabels(c)[i] ?? '非和弦低音'
 }

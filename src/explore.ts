@@ -1,7 +1,7 @@
 import { type Chord, pc, chord, mod } from './theory'
 import { compact } from './voice'
 import { type Frame } from './playback'
-import { keys } from './theory'
+import { Note } from 'tonal'
 
 export function options(c: Chord, open = false) {
   return c.notes.map((_, i) => {
@@ -42,8 +42,10 @@ export function broken(ns: number[], mode: number): number[][] {
       return [...ns, ...ns.slice(1, -1).reverse()].map((x) => [x])
     case 4:
       return [a, z, b, z].map((x) => [x])
-    case 5:
-      return [a, z, top, b + 12, z + 12, top + 12].map((x) => [x])
+    case 5: {
+      const octave = top - a
+      return [a, z, top, b + octave, z + octave, top + octave].map((x) => [x])
+    }
     case 6:
       return [[a], ns.slice(1), [a], ns.slice(1)]
     default:
@@ -121,8 +123,8 @@ export function common(a: Chord, b: Chord) {
   return a.notes.filter((n) => b.notes.some((y) => pc(y) === pc(n)))
 }
 export function link(a: Chord, b: Chord) {
-  if (mod(pc(b.root) - pc(a.root)) === 2) return keys[mod(pc(a.root) + 1)] + 'dim7 作半音经过'
-  return keys[mod(pc(b.root) + 7)] + '7 引向 ' + b.name
+  if (mod(pc(b.root) - pc(a.root)) === 2) return Note.transpose(a.root, '1A') + 'dim7 作半音经过'
+  return Note.transpose(b.root, '5P') + '7 引向 ' + b.name
 }
 // Retain the user's separators and bar lines when editing individual tokens.
 export function edit(input: string, pos: number, op: string, value = '') {
