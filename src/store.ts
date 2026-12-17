@@ -3,6 +3,7 @@ import { keys, chord } from './theory'
 import { type Attempt, type Seed, topics, scope, chartTopics } from './practice'
 import { parseSheet, roots } from './library'
 import { scales } from './rotation'
+import { lessons } from './accompaniment'
 export const today = () => new Date().toLocaleDateString('sv-SE')
 export type Question = {
   kind: string
@@ -54,6 +55,13 @@ type Run = {
   slow: number
 }
 const defaults = {
+  accompaniment: [] as {
+    date: string
+    lesson: number
+    bpm: number
+    pass: boolean
+    chart: string
+  }[],
   study: {} as Record<string, number>,
   plan: { minutes: 5, goal: 0, focus: -1 },
   scores: [] as Score[],
@@ -115,6 +123,20 @@ export function decode(raw: string): Data {
     return v.chartMode === undefined || !!v.line
   }
   if (
+    !Array.isArray(x.accompaniment) ||
+    !x.accompaniment.every(
+      (s: Data['accompaniment'][number]) =>
+        s &&
+        typeof s.date === 'string' &&
+        typeof s.chart === 'string' &&
+        Number.isInteger(s.lesson) &&
+        s.lesson >= 0 &&
+        s.lesson < lessons.length &&
+        Number.isInteger(s.bpm) &&
+        s.bpm >= 40 &&
+        s.bpm <= 160 &&
+        typeof s.pass === 'boolean',
+    ) ||
     !x.study ||
     typeof x.study !== 'object' ||
     Array.isArray(x.study) ||

@@ -812,6 +812,12 @@ export function Sheet() {
             <button className="primary" onClick={() => practice(recommended)}>
               练这段 · {chartModes[recommended]} →
             </button>
+            <button
+              className="soft"
+              onClick={() => go({ page: 'setup', topic: 12, chart: input, k })}
+            >
+              用这段和弦练双手伴奏
+            </button>
             <div className="sourceTabs">
               {['整段分析', '更多练习'].map((n, i) => (
                 <button

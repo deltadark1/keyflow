@@ -31,7 +31,9 @@ export function useStudyTime(page: string) {
       const now = Date.now()
       const inactive =
         page === 'setup'
-          ? !document.querySelector('main:not([style*="display: none"]) .lessonEntry[open]')
+          ? !document.querySelector(
+              'main:not([style*="display: none"]) :is(.lessonEntry[open], .studio:not([style*="display: none"]), .textureGuide)',
+            )
           : page === 'round' &&
             !document.querySelector('main:not([style*="display: none"]) .exercise')
       const active = inactive ? '' : page

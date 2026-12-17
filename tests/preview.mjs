@@ -103,6 +103,7 @@ try {
   assert.equal(n, 13)
   for (let t = 0; t < n; t++) {
     await p.getByText('进入专项', { exact: true }).nth(t).tap()
+    if (t === 12) await click('基础题复习')
     await p.getByLabel('训练方向').selectOption({ label: '混合方向' })
     await click('开始训练 · 5 题')
     await p.locator('.exercise:visible h2').waitFor()

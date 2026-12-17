@@ -59,13 +59,122 @@
   font-weight: 750;
   letter-spacing: 1.6px;
 }
+.todayTitle > div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.todayTitle span {
+  font-size: 14px;
+  color: #747970;
+}
+.todayTitle .soft {
+  background: transparent;
+  color: #62695f;
+  font-size: 13px;
+  border: 1px solid #dedfd8;
+}
+.todayLead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.kf .planPanel {
+  gap: 17px;
+  justify-content: center;
+  background: linear-gradient(145deg, #fff, #f7fbf8);
+  min-height: 280px;
+}
+.planPanel .planRow {
+  flex-wrap: wrap;
+}
+.planPanel .planRow button {
+  background: none;
+  color: #27634f;
+  font-size: 13px;
+  padding: 0;
+}
+.kf .planPanel .dailyFocus {
+  background: #dff2e9;
+  color: #155644;
+  width: 100%;
+  padding: 12px;
+}
+.planOptions {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.kf .planOptions details {
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  color: #505f57;
+}
+.planOptions details[open] {
+  flex-basis: 100%;
+}
+.todayLead + .metrics {
+  background: #fff;
+  border: 1px solid var(--line);
+  color: #184a40;
+}
+.kf .scoreHeading {
+  scroll-margin-top: 86px;
+}
+@media (max-width: 760px) {
+  .kf .scoreHeading {
+    scroll-margin-top: 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .todayLead {
+    grid-template-columns: minmax(0, 1fr) minmax(315px, 0.9fr);
+  }
+  .todayLead .illustration {
+    width: 27%;
+    bottom: -50px;
+  }
+  .illustration svg {
+    display: none;
+  }
+  .khero .chips button {
+    padding: 8px;
+  }
+}
+.todayTools .focusTile {
+  padding: 19px;
+  align-items: center;
+}
+.todayTools .focusTile:hover {
+  border-color: #80b7a2;
+  box-shadow: 0 5px 20px #14432a0c;
+}
+.todayTools .focusTile:nth-child(3) > svg:first-child {
+  background: #efebfc;
+  color: #6659a1;
+}
+.todayTools .focusTile:nth-child(4) > svg:first-child {
+  background: #e4f0fc;
+  color: #416ea5;
+}
 .khero {
-  background: #173c36;
+  background:
+    radial-gradient(ellipse at 92% 105%, #418777, transparent 65%),
+    linear-gradient(120deg, #102f2b, #194f46);
   color: white;
   border-radius: 24px;
   position: relative;
   overflow: hidden;
-  padding: 34px;
+  padding: 30px;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
   isolation: isolate;
 }
 .khero .stack {
@@ -74,7 +183,7 @@
   align-items: flex-start;
 }
 .khero h2 {
-  font-size: clamp(25px, 3vw, 38px);
+  font-size: clamp(25px, 3vw, 34px);
   letter-spacing: -0.04em;
 }
 .khero p {
@@ -88,32 +197,34 @@
   font-size: 14px;
 }
 .khero .primary {
-  background: #ff805b;
-  color: #361b10;
+  background: #d5ef97;
+  color: #163a2b;
+  padding: 13px 22px;
   margin-top: 6px;
 }
 .illustration {
   position: absolute;
-  width: 38%;
-  right: 4%;
-  bottom: -28px;
-  transform: rotate(-9deg);
+  width: 43%;
+  right: -4%;
+  bottom: -18px;
+  transform: rotate(-14deg);
   z-index: -1;
 }
-.illustration b {
-  color: #86cbb2;
+.illustration svg {
+  width: 100%;
+  height: auto;
   display: block;
-  font-size: 68px;
-  line-height: 1.3;
-  letter-spacing: -3px;
-}
-.illustration b span {
-  color: #ffe6bf;
+  stroke-width: 1;
 }
 .illustration div {
   display: flex;
   gap: 3px;
-  height: 205px;
+  height: 130px;
+  box-shadow:
+    0 0 0 8px #11362f,
+    0 0 0 10px #ffffff20;
+  border-radius: 5px;
+  background: #11362f;
 }
 .illustration i {
   background: #fffbeb;
@@ -122,7 +233,7 @@
   position: relative;
 }
 .illustration .lit {
-  background: #ff916f;
+  background: #ffa781;
 }
 .illustration i:not(:nth-child(3)):not(:nth-child(7)):not(:last-child):after {
   content: '';
@@ -355,16 +466,33 @@
     max-width: 68%;
     padding: 10px 13px;
   }
+  .todayLead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .kf .planPanel {
+    min-height: 0;
+  }
+  .todayTitle > div {
+    display: grid;
+    gap: 1px;
+  }
+  .todayTitle span {
+    font-size: 12px;
+  }
+  .khero {
+    min-height: 215px;
+  }
   .illustration {
-    width: 41%;
-    bottom: -36px;
+    width: 38%;
+    bottom: -24px;
     right: -7%;
   }
-  .illustration b {
+  .illustration svg {
     display: none;
   }
   .illustration div {
-    height: 100px;
+    height: 82px;
     gap: 1px;
   }
   .kgrid,
@@ -701,7 +829,7 @@
 .kf .weakRow {
   width: 100%;
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
   text-align: left;
@@ -725,6 +853,7 @@
 }
 .weakRow .segments {
   height: 6px;
+  max-width: 100%;
 }
 .kf .priorities {
   background: linear-gradient(125deg, #f1f8f4, white 65%);

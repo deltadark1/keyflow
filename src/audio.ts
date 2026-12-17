@@ -70,6 +70,7 @@ export function play(
   count: boolean,
   onStep: (v: number) => void,
   done: () => void,
+  grid = { division: 2, beats: 4 },
 ) {
   stop()
   let ac: AudioContext
@@ -83,16 +84,19 @@ export function play(
   const bus = ac.createGain()
   track = bus
   bus.connect(main)
+  const bar = grid.division * grid.beats
   const dt = 30 / bpm,
-    base = ac.currentTime + 0.065,
+    // Step zero follows the count-in. The first click must be scheduled in the future.
+    base = ac.currentTime + 0.065 + (count ? bar * dt : 0),
     length = end - start
-  let next = count ? -8 : 0,
+  let next = count ? -bar : 0,
     prev = -100
   function schedule() {
     while (base + next * dt < ac.currentTime + 0.18 && (loop || next < length)) {
       const t = base + next * dt,
         step = start + (next % length)
-      if ((click || next < 0) && next % 2 === 0) sound(bus, next % 8 ? 81 : 88, t, 0.035, 4, 0.58)
+      if ((click || next < 0) && next % grid.division === 0)
+        sound(bus, next % bar ? 81 : 88, t, 0.035, 4, 0.58)
       if (next >= 0)
         for (const e of events)
           if (e.at === step) sound(bus, e.m, t, e.len * dt * 0.96, tone, e.gain)
@@ -106,7 +110,7 @@ export function play(
       done()
       return
     }
-    if (pos !== prev && pos >= (count ? -8 : 0)) {
+    if (pos !== prev && pos >= (count ? -bar : 0)) {
       onStep(pos < 0 ? pos : start + (pos % length))
       prev = pos
     }

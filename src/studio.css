@@ -1,0 +1,165 @@
+.kf .studio {
+  gap: 14px;
+}
+.studioFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 110px;
+  gap: 12px;
+}
+.practiceStrip,
+.stageTabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px;
+}
+.practiceStrip button,
+.stageTabs button {
+  flex: 1 0 auto;
+  padding: 10px 15px;
+  background: #f1f3ee;
+  border-radius: 12px;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.practiceStrip b {
+  font-size: 18px;
+}
+.practiceStrip button[aria-pressed='true'],
+.stageTabs button.chosen {
+  background: #18463d;
+  color: white;
+}
+.practiceStrip button[aria-pressed='true'] small {
+  color: #dcf1eb;
+}
+.studyHow {
+  background: #f2f7f3;
+  padding: 15px 18px;
+  border-radius: 14px;
+  display: grid;
+  gap: 6px;
+}
+.studyHow p,
+.studio p {
+  font-size: 14px;
+}
+.rhythm {
+  display: grid;
+  grid-template-columns: repeat(var(--beats), minmax(0, 1fr));
+  gap: 8px;
+}
+.beat {
+  display: grid;
+  grid-template-columns: repeat(var(--div), minmax(0, 1fr));
+  gap: 2px;
+}
+.beat button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 24px 1fr 1fr;
+  gap: 3px;
+  border-radius: 8px;
+  background: #f6f6f3;
+  padding: 3px;
+  min-width: 0;
+}
+.beat button[aria-pressed='true'] {
+  outline: 2px solid #ea713c;
+  outline-offset: 1px;
+}
+.beat button b {
+  font-size: 12px;
+  color: #65706b;
+}
+.beat button span {
+  font-size: 13px;
+  line-height: 1.4;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 4px 1px;
+  min-height: 32px;
+  background: #eeefeb;
+  border-radius: 6px;
+  white-space: pre-line;
+}
+.beat button .L {
+  background: #c4ebde;
+}
+.beat button .R {
+  background: #ffdfc8;
+}
+.beat button .L,
+.studio .leftInk {
+  color: #175343;
+}
+.beat button .R,
+.studio .rightInk {
+  color: #994012;
+}
+.studioTempo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.kf .studioTempo input[type='range'] {
+  flex: 1;
+  min-width: 98px;
+  padding: 0;
+  accent-color: #26745f;
+}
+.kf .studioTransport .field {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.studio .field select {
+  padding: 10px 7px;
+}
+.studio details .field {
+  margin-block: 12px;
+}
+@media (max-width: 760px) {
+  .studioFields {
+    grid-template-columns: minmax(0, 1fr) 82px;
+    gap: 8px;
+  }
+  .studioFields label:first-child {
+    grid-column: 1/-1;
+  }
+  .rhythm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rhythm.meter3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .beat button span {
+    font-size: 11px;
+    letter-spacing: -0.4px;
+  }
+  .stageTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stageTabs button {
+    font-size: 13px;
+    padding: 10px 3px;
+  }
+  .kf .studio .piano {
+    height: 98px;
+  }
+  .kf .studio .piano button {
+    font-size: 9px;
+    letter-spacing: -1px;
+  }
+  .kf .studio .piano button.black:not(.pressed):not(.leftKey):not(.rightKey) {
+    color: #eee;
+  }
+  .practiceStrip button {
+    padding: 8px 10px;
+  }
+}

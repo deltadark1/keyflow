@@ -1,7 +1,8 @@
 import { glossary, Handbook, Atlas, StyleLesson, Related, chapterFor } from './atlas'
 import { Insights, Ring, Distribution } from './insights'
 import { dailyProgress } from './study'
-import { useEffect, useRef, useState } from 'react'
+import { Activity, useEffect, useRef, useState } from 'react'
+import { TextureGuide } from './TextureGuide'
 import {
   ArrowRight,
   BookOpen,
@@ -60,6 +61,8 @@ import {
 } from './practice'
 import { useData, get, save, today } from './store'
 import { foundation } from './lessons'
+import { Studio } from './Studio'
+import { lessons } from './accompaniment'
 export const modern = ['today', 'topics', 'book', 'sheet', 'report', 'setup', 'round', 'path']
 const tabs = ['和弦', '音阶', '进行', '音程', '五度圈', '反查', '术语']
 const rate = (a: Attempt[]) =>
@@ -132,7 +135,7 @@ function Stats({ t, logs }: { t: number; logs: Attempt[] }) {
   )
 }
 function PlanCard() {
-  const { plan, attempts, recommended, study } = useData(),
+  const { plan, attempts, recommended, study, accompaniment } = useData(),
     { go, route } = useNav()
   const days = new Set(attempts.map((x) => x.date))
   const date = new Date()
@@ -146,12 +149,10 @@ function PlanCard() {
   const elapsed = done.reduce((n, a) => n + (a.duration ?? a.ms), 0) / 60000
   const learning = study[today()] ?? 0
   const focus = plan.focus < 0 ? routes[plan.goal].ids[0] : plan.focus
-  const pct = dailyProgress(
-    learning,
-    plan.minutes,
-    done.length,
-    done.some((x) => x.t === focus),
-  )
+  const focused =
+    done.some((x) => x.t === focus) ||
+    (focus === 12 && accompaniment.some((x) => x.date === today()))
+  const pct = dailyProgress(learning, plan.minutes, done.length, focused)
   if (route.page === 'report')
     return (
       <div className="card row planRow">
@@ -165,7 +166,7 @@ function PlanCard() {
       </div>
     )
   return (
-    <div className="card stack">
+    <div className="card stack planPanel">
       <div className="row planRow">
         <Ring pct={pct} />
         <div>
@@ -184,52 +185,49 @@ function PlanCard() {
         )}
       </div>
       <div className="dailyTasks">
-        {[done.length > 0, done.some((x) => x.t === focus), learning >= plan.minutes * 60].map(
-          (v, i) => (
-            <small key={i} className={v ? 'yes' : ''}>
-              {v ? '✓' : '○'} {['完成答题', topics[focus][0], '达到时长'][i]}
-            </small>
-          ),
-        )}
+        {[done.length > 0, focused, learning >= plan.minutes * 60].map((v, i) => (
+          <small key={i} className={v ? 'yes' : ''}>
+            {v ? '✓' : '○'} {['完成答题', topics[focus][0], '达到时长'][i]}
+          </small>
+        ))}
       </div>
-      <small>
-        累计答题 {days.size} 天 · 连续 {streak} 天
-      </small>
-      <details>
-        <summary>进度怎么算？</summary>
-        <p>
-          学习时长占 70%，答过题和练过重点各占
-          15%。练习、读谱、字典、路线与专题阅读计时。首页、统计页、后台和连续 45
-          秒无操作后暂停。作答用时包含在学习过程中，不额外相加。旧版活跃时长不计入。
-        </p>
-      </details>
-      <details>
-        <summary>制定计划</summary>
-        <div className="fields">
-          <Select
-            name="每日分钟"
-            items={['3', '5', '10', '15', '20', '30']}
-            val={[3, 5, 10, 15, 20, 30].indexOf(plan.minutes)}
-            set={(i) => save({ plan: { ...plan, minutes: [3, 5, 10, 15, 20, 30][i] } })}
-          />
-          <Select
-            name="学习目标"
-            items={routes.map((r) => r.name)}
-            val={plan.goal}
-            set={(goal) => save({ plan: { ...plan, goal } })}
-          />
-          <Select
-            name="重点训练"
-            items={['跟随路线', ...topics.map((r) => r[0])]}
-            val={plan.focus + 1}
-            set={(v) => save({ plan: { ...plan, focus: v - 1 } })}
-          />
-        </div>
-      </details>
-      {recommended >= 0 && <small>上次摸底建议先练 {topics[recommended][0]}</small>}
-      <button className="soft" onClick={() => go({ page: 'setup', topic: focus })}>
-        练今日重点 · {topics[focus][0]}
+      <button className="soft dailyFocus" onClick={() => go({ page: 'setup', topic: focus })}>
+        练今日重点 · {topics[focus][0]} <ArrowRight />
       </button>
+      <div className="planOptions">
+        <details>
+          <summary>进度怎么算？</summary>
+          <p>
+            累计答题 {days.size} 天 · 连续 {streak} 天。 学习时长占 70%，答过题和练过重点各占
+            15%。练习、读谱、字典、路线与专题阅读计时。首页、统计页、后台和连续 45
+            秒无操作后暂停。作答用时包含在学习过程中，不额外相加。旧版活跃时长不计入。
+          </p>
+        </details>
+        <details>
+          <summary>制定计划</summary>
+          <div className="fields">
+            <Select
+              name="每日分钟"
+              items={['3', '5', '10', '15', '20', '30']}
+              val={[3, 5, 10, 15, 20, 30].indexOf(plan.minutes)}
+              set={(i) => save({ plan: { ...plan, minutes: [3, 5, 10, 15, 20, 30][i] } })}
+            />
+            <Select
+              name="学习目标"
+              items={routes.map((r) => r.name)}
+              val={plan.goal}
+              set={(goal) => save({ plan: { ...plan, goal } })}
+            />
+            <Select
+              name="重点训练"
+              items={['跟随路线', ...topics.map((r) => r[0])]}
+              val={plan.focus + 1}
+              set={(v) => save({ plan: { ...plan, focus: v - 1 } })}
+            />
+          </div>
+        </details>
+      </div>
+      {recommended >= 0 && <small>上次摸底建议先练 {topics[recommended][0]}</small>}
     </div>
   )
 }
@@ -273,59 +271,85 @@ function Today() {
   }
   return (
     <>
-      <div className="spread">
+      <div className="spread todayTitle">
         <div>
-          <span className="eyeline">KEYFLOW　/　0.2 预览版 4</span>
-          <h1>今天练点什么？</h1>
+          <h1>今日练习</h1>
+          <span>
+            {new Date().toLocaleDateString('zh-CN', {
+              month: 'long',
+              day: 'numeric',
+              weekday: 'long',
+            })}
+          </span>
         </div>
         <button className="soft" onClick={() => go({ page: 'home' })}>
           经典版入口
         </button>
       </div>
-      <section className="khero">
-        <div className="stack">
-          <span className="badge">
-            <Timer /> {run ? '未完成的练习' : '无琴短练　·　预计用时'}
-          </span>
-          <h2>
-            {run
-              ? '继续第 ' + (run.cursor + 1) + ' / ' + run.deck.length + ' 题'
-              : due.length
-                ? '先复习，再换个调'
-                : '把乐理练成直觉'}
-          </h2>
-          <p>
-            {run
-              ? topics[run.deck[run.cursor].t][0]
-              : due.length
-                ? due.length + ' 道待巩固，优先安排错题和慢题。'
-                : '认琴键、拆和弦、读级数，手机上就能练。'}
-          </p>
-          {!run && (
-            <div className="chips">
-              {[3, 5, 10, 15].map((n, i) => (
-                <button className={i === size ? 'sel' : ''} key={n} onClick={() => S(i)}>
-                  {n} 分钟
-                </button>
+      <div className="todayLead">
+        <section className="khero">
+          <div className="stack">
+            <span className="badge">
+              <Timer /> {run ? '接着上次练' : '无琴短练 · 选择时长'}
+            </span>
+            <h2>
+              {run
+                ? '继续第 ' + (run.cursor + 1) + ' / ' + run.deck.length + ' 题'
+                : due.length
+                  ? '先复习，再换个调'
+                  : '来一轮轻松热身'}
+            </h2>
+            <p>
+              {run
+                ? topics[run.deck[run.cursor].t][0]
+                : due.length
+                  ? due.length + ' 道待巩固，优先安排错题和慢题。'
+                  : '认琴键、拆和弦，熟悉不同调里的音。'}
+            </p>
+            {!run && (
+              <div className="chips">
+                {[3, 5, 10, 15].map((n, i) => (
+                  <button className={i === size ? 'sel' : ''} key={n} onClick={() => S(i)}>
+                    {n} 分钟
+                  </button>
+                ))}
+              </div>
+            )}
+            <button className="primary" onClick={() => (run ? go({ page: 'round' }) : daily())}>
+              {run ? '继续练习' : '开始短练 · ' + length + ' 题'}
+              <ArrowRight />
+            </button>
+          </div>
+          <div className="illustration" aria-hidden="true">
+            <svg viewBox="0 0 240 125" fill="none">
+              {span(5).map((i) => (
+                <path
+                  key={i}
+                  d={`M-10 ${65 + i * 10} C90 ${150 + i * 10} 140 ${-24 + i * 10} 265 ${44 + i * 10}`}
+                  stroke="#88d8b9"
+                  strokeWidth="1"
+                  opacity=".46"
+                />
+              ))}
+              <g fill="#ffc69b" stroke="#ffc69b" transform="translate(64 92) rotate(12)">
+                <ellipse rx="10" ry="7" transform="rotate(-20)" />
+                <path d="M9 0V-43L43 -56V-13M9 -35L43 -48" strokeWidth="4" />
+                <ellipse cx="34" cy="-13" rx="10" ry="7" />
+              </g>
+              <path
+                fill="#d5ef97"
+                d="M167 18Q168 40 189 42Q168 43 167 65Q166 43 145 42Q166 40 167 18"
+              />
+            </svg>
+            <div>
+              {span(10).map((i) => (
+                <i key={i} className={[0, 2, 4].includes(i) ? 'lit' : ''} />
               ))}
             </div>
-          )}
-          <button className="primary" onClick={() => (run ? go({ page: 'round' }) : daily())}>
-            {run ? '继续练习' : '开始短练 · ' + length + ' 题'}
-            <ArrowRight />
-          </button>
-        </div>
-        <div className="illustration" aria-hidden="true">
-          <b>
-            G<span>/B</span>
-          </b>
-          <div>
-            {span(10).map((i) => (
-              <i key={i} className={[6, 8].includes(i) || i === 4 ? 'lit' : ''} />
-            ))}
           </div>
-        </div>
-      </section>
+        </section>
+        <PlanCard />
+      </div>
       <div className="metrics">
         {[
           ['今日答题', done.length],
@@ -339,14 +363,13 @@ function Today() {
           </div>
         ))}
       </div>
-      <PlanCard />
       <div className="spread">
-        <h2>从一个问题开始</h2>
+        <h2>学习工具</h2>
         <button onClick={() => go({ page: 'topics' })}>
           全部专项 <ChevronRight />
         </button>
       </div>
-      <div className="kgrid">
+      <div className="kgrid todayTools">
         {[
           ['不知道学什么', '按目标选路线，先看例题', 'path', Compass],
           ['想多认识些套路', progressions.length + ' 条进行 · 听辨与移调', 'book', Layers],
@@ -368,7 +391,10 @@ function Today() {
         ))}
       </div>
       <div className="card stack">
-        <h3>{weak.score > 0 ? '建议巩固 · ' + topics[weak.t][0] : '摸底与工具'}</h3>
+        <div className="spread">
+          <h3>{weak.score > 0 ? '建议巩固 · ' + topics[weak.t][0] : '摸底与工具'}</h3>
+          <small>0.2 预览版 5</small>
+        </div>
         <div className="row wrap">
           {weak.score > 0 && (
             <button className="primary" onClick={() => go({ page: 'setup', topic: weak.t })}>
@@ -452,7 +478,7 @@ function MiniLesson({ t }: { t: number }) {
 }
 function Topics({ path = false }: { path?: boolean }) {
   const { go } = useNav(),
-    { attempts: a } = useData(),
+    { attempts: a, accompaniment } = useData(),
     [r, R] = useState(0),
     begin = useBegin()
   const ids = path ? routes[r].ids : span(topics.length)
@@ -482,13 +508,21 @@ function Topics({ path = false }: { path?: boolean }) {
             <section className="card stack" key={t}>
               <div className="spread">
                 <span className="eyeline">
-                  {String(i + 1).padStart(2, '0')}　/　{row.length - 2} 个方向
+                  {String(i + 1).padStart(2, '0')}　/　
+                  {t === 12 ? lessons.length + ' 种弹法' : row.length - 2 + ' 个方向'}
                 </span>
               </div>
               <h2>{row[0]}</h2>
-              <Stats t={t} logs={logs} />
-              <p>{path ? row[1] : row.slice(2).join(' · ')}</p>
-              {path && (
+              {t === 12 ? (
+                <small>
+                  已自评 {new Set(accompaniment.map((x) => x.lesson)).size} / {lessons.length} 种 ·
+                  分手示范、和弦连接与编配
+                </small>
+              ) : (
+                <Stats t={t} logs={logs} />
+              )}
+              <p>{path || t === 12 ? row[1] : row.slice(2).join(' · ')}</p>
+              {path && t !== 12 && (
                 <details>
                   <summary>分步讲解 · A/B 对照</summary>
                   <MiniLesson t={t} />
@@ -551,6 +585,27 @@ function reference(t: number, d: number, k: string, i: number, j?: number) {
   return { page: 'book', book, k, item, bass }
 }
 function Setup() {
+  const { route } = useNav()
+  const [view, choose] = useState(route.direction != null ? 2 : 0)
+  if (route.topic !== 12) return <Questions />
+  return (
+    <>
+      <Header title="节奏与织体 · 双手伴奏" />
+      <div className="sourceTabs">
+        {['伴奏跟练', '核心知识', '基础题复习'].map((s, i) => (
+          <button key={s} aria-pressed={view === i} onClick={() => choose(i)}>
+            {s}
+          </button>
+        ))}
+      </div>
+      <Activity mode={view === 0 ? 'visible' : 'hidden'}>
+        <Studio />
+      </Activity>
+      {view === 1 ? <TextureGuide /> : view === 2 ? <Questions /> : null}
+    </>
+  )
+}
+function Questions() {
   const { route, go } = useNav(),
     t = route.topic ?? 0,
     row = topics[t],
@@ -565,7 +620,7 @@ function Setup() {
     [typing, Y] = useState(false)
   const mixed = d === row.length - 2
   const labels = scope(t, mixed ? 0 : d),
-    fromChart = route.chart
+    fromChart = t === 12 ? undefined : route.chart
   const options = labels
     .map((s, i) => ({ s, i }))
     .filter((x) => x.s.toLowerCase().includes(filter.toLowerCase()))
@@ -594,12 +649,14 @@ function Setup() {
   }
   return (
     <>
-      <Header title={row[0]} />
+      {t !== 12 && <Header title={row[0]} />}
       <section className="card stack">
-        <details className="lessonEntry">
-          <summary>核心知识手册 · 讲解、试听与自测</summary>
-          <Handbook t={t} />
-        </details>
+        {t !== 12 && (
+          <details className="lessonEntry">
+            <summary>核心知识手册 · 讲解、试听与自测</summary>
+            <Handbook t={t} />
+          </details>
+        )}
         {route.step != null &&
           t === 9 &&
           d === 2 &&
@@ -735,17 +792,19 @@ function Setup() {
           开始训练 · {sizes[count]} 题
         </button>
       </section>
-      <button
-        className="soft"
-        onClick={() =>
-          go({
-            ...reference(t, mixed ? 0 : d, key === '随机' ? 'C' : key, pool[0] ?? 0, route.step),
-            step: t === 9 && pool[0] === route.item ? route.step : undefined,
-          })
-        }
-      >
-        先查字典
-      </button>
+      {t !== 12 && (
+        <button
+          className="soft"
+          onClick={() =>
+            go({
+              ...reference(t, mixed ? 0 : d, key === '随机' ? 'C' : key, pool[0] ?? 0, route.step),
+              step: t === 9 && pool[0] === route.item ? route.step : undefined,
+            })
+          }
+        >
+          先查字典
+        </button>
+      )}
     </>
   )
 }

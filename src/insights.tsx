@@ -4,6 +4,7 @@ import { topics, latest, span, type Attempt } from './practice'
 import { useBegin } from './controls'
 import { useNav } from './nav'
 import { mastery, statusLabels } from './training'
+import { lessons } from './accompaniment'
 export const colors = ['#e3e8e6', '#d75b51', '#ea9b37', '#5589ce', '#18846a']
 export function Distribution({ counts }: { counts: number[] }) {
   return (
@@ -112,7 +113,7 @@ function Radar({ log }: { log: Attempt[] }) {
   )
 }
 export function Insights() {
-  const { attempts: a, study } = useData(),
+  const { attempts: a, study, accompaniment } = useData(),
     { go } = useNav(),
     begin = useBegin()
   const [whole, all] = useState(false),
@@ -138,8 +139,11 @@ export function Insights() {
       return { title, t, retry, fail: retry.filter((x) => !x.ok || x.assisted).length }
     })
     .filter((g) => g.retry.length)
-    .sort((a, b) => b.fail - a.fail || b.retry.length - a.retry.length)
+    .sort((a, b) => b.retry.length - a.retry.length || b.fail - a.fail)
     .slice(0, 3)
+  const largest = Math.max(1, ...weak.map((g) => g.retry.length))
+  const mostRecent = [...new Map(accompaniment.map((x) => [x.lesson, x])).values()]
+  const revisit = mostRecent.filter((x) => !x.pass)
   return (
     <>
       <section className="card stack priorities">
@@ -152,14 +156,11 @@ export function Insights() {
             <button className="weakRow" key={t} onClick={() => begin(retry.slice(0, 10))}>
               <span>{i + 1}</span>
               <div>
-                <b>{title}</b>
+                <b>{t === 12 ? '节奏与织体 · 基础题' : title}</b>
                 <small>
                   错题或辅助 {fail}　慢题 {retry.length - fail}
                 </small>
-                <div
-                  className="segments"
-                  style={{ width: (100 * retry.length) / weak[0].retry.length + '%' }}
-                >
+                <div className="segments" style={{ width: (100 * retry.length) / largest + '%' }}>
                   {fail > 0 && <span style={{ flex: fail, background: colors[1] }} />}
                   {retry.length > fail && (
                     <span style={{ flex: retry.length - fail, background: colors[2] }} />
@@ -175,6 +176,39 @@ export function Insights() {
           </button>
         )}
       </section>
+      {mostRecent.length > 0 && (
+        <section className="card stack">
+          <div className="spread">
+            <h3>双手伴奏 · 跟弹自评</h3>
+            <small>按每种弹法最近一次自评统计</small>
+          </div>
+          <div className="segments">
+            {mostRecent.length > revisit.length && (
+              <span style={{ flex: mostRecent.length - revisit.length, background: colors[4] }} />
+            )}
+            {revisit.length > 0 && <span style={{ flex: revisit.length, background: colors[2] }} />}
+            {lessons.length > mostRecent.length && (
+              <span style={{ flex: lessons.length - mostRecent.length, background: colors[0] }} />
+            )}
+          </div>
+          <small>
+            已连贯 {mostRecent.length - revisit.length}　待巩固 {revisit.length}　未自评{' '}
+            {lessons.length - mostRecent.length} · 独立于答题正确率
+          </small>
+          {revisit.length > 0 && (
+            <div className="chips">
+              {revisit.map((x) => (
+                <button
+                  key={x.lesson}
+                  onClick={() => go({ page: 'setup', topic: 12, pattern: x.lesson })}
+                >
+                  再练 {lessons[x.lesson].name} →
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <div className="kgrid">
         <Radar log={a} />
         <section className="card stack">
@@ -303,8 +337,12 @@ export function Insights() {
           const m = mastery(t, a)
           if (!whole && !m.seen) return null
           return (
-            <button key={t} className="skillLine" onClick={() => go({ page: 'setup', topic: t })}>
-              <b>{title}</b>
+            <button
+              key={t}
+              className="skillLine"
+              onClick={() => go({ page: 'setup', topic: t, direction: t === 12 ? 0 : undefined })}
+            >
+              <b>{t === 12 ? '节奏与织体 · 基础题' : title}</b>
               <Distribution counts={whole ? m.counts : [0, ...m.counts.slice(1)]} />
               <small>
                 {whole ? '覆盖 ' + m.seen + '/' + m.total : '已练 ' + m.seen} · 稳定 {m.counts[4]}
