@@ -195,7 +195,7 @@ export function Profile() {
               onClick={() =>
                 download(
                   new Blob([JSON.stringify(get())], { type: 'application/json' }),
-                  'Keyflow-' + new Date().toLocaleDateString('sv-SE') + '.json',
+                  'Keylab丨圈-' + new Date().toLocaleDateString('sv-SE') + '.json',
                 )
               }
             >

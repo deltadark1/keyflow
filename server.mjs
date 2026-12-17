@@ -82,5 +82,5 @@ export async function handler(req, res) {
 }
 if (process.env.NODE_ENV !== 'test')
   createServer(handler).listen(Number(PORT), HOST, () =>
-    console.log('Keyflow http://' + HOST + ':' + PORT),
+    console.log('Keylab丨圈 http://' + HOST + ':' + PORT),
   )

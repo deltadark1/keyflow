@@ -22,19 +22,25 @@ export function starter(t: number, d: number) {
   return span(Math.max(1, Math.min(6, len)))
 }
 function variants(t: number, d: number, i: number) {
+  if (t === 7 && d === 6) return 11
+  if (t === 5 && d >= 6) return 7
   if (t === 0 || t === 6 || t === 7) return 7
   if (t === 3 && !d) return scales[i][1].split(' ').length
   if (t === 5 && (d < 2 || d === 4)) return qualities[invFamilies[i]].split(' ').length + 1
   if (t === 8) return d === 2 ? 11 : 77
   if (t === 9) return d === 2 ? progressions[i].line.split(' ').length : d === 5 ? 11 : 1
-  if (t === 10) return [1, 1, 13, 4][d]
+  if (t === 10) return [1, 1, 13, 4, 4, 7, 2][d]
   if (t === 11) return [1, 1, 1, 7, 3][d]
-  if (t === 12) return d ? 4 : 6
+  if (t === 12) return [6, 4, 4, 6, 4, 3][d]
   return 1
 }
 function keyed(t: number, d: number) {
   return (
-    t !== 12 && !(t === 1 && [3, 5].includes(d)) && !(t === 3 && d === 3) && !(t === 4 && d === 3)
+    t !== 12 &&
+    !(t === 7 && d === 6) &&
+    !(t === 1 && [3, 5].includes(d)) &&
+    !(t === 3 && d === 3) &&
+    !(t === 4 && d === 3)
   )
 }
 type Options = {

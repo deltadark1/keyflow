@@ -42,6 +42,8 @@ export const topics = [
     '调号找大调',
     '关系小调',
     '找属音',
+    '同主音小调',
+    '找下属音',
   ],
   [
     '音阶与调式',
@@ -69,6 +71,8 @@ export const topics = [
     '辨认导向音',
     '看琴键辨转位',
     '最短声部连接',
+    '斜杠低音点键',
+    '低音是否在和弦内',
   ],
   [
     '级数与和弦',
@@ -77,6 +81,8 @@ export const topics = [
     '字母转级数',
     '找音级',
     '根音点键',
+    '顺阶七和弦',
+    '自然小调三和弦',
   ],
   [
     '谱面互译',
@@ -87,6 +93,8 @@ export const topics = [
     '字母转数字',
     '纳什维尔转字母',
     '五线谱读和弦',
+    '低音谱表认音',
+    '旋律简谱点键',
   ],
   [
     '快速移调',
@@ -112,6 +120,9 @@ export const topics = [
     '构造属七',
     '辨调内外',
     '副属与借用',
+    '判断终止式',
+    '旋律配和弦',
+    '属七导向音解决',
   ],
   [
     '听觉辨认',
@@ -128,6 +139,9 @@ export const topics = [
     '时值换算',
     '织体识别',
     '听节奏找落点',
+    '点格写节奏',
+    '拍号与分组',
+    '休止与延音',
   ],
 ]
 export const routes = [
@@ -195,6 +209,8 @@ export type Card = {
   order?: boolean
   sound?: number[][]
   staff?: string[]
+  lowStaff?: number
+  slots?: number[]
   voicing?: number[]
 }
 export function mix<T>(a: T[]) {
@@ -216,6 +232,8 @@ export const chartModes = [
   '和弦补全',
 ]
 export const chartTopics = [4, 4, 5, 5, 6, 8, 9, 9]
+export const formatSlots = (p: number[]) =>
+  p.map((i) => String(1 + Math.floor(i / 2)) + (i % 2 ? '&' : '')).join(' ')
 export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
   const s = scale(k),
     v = j % 7,
@@ -377,6 +395,26 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
         s.map((x) => x + 'm'),
         '找第六级 · ' + major,
       )
+    if (d === 4) {
+      const minor = tones(k, 1)
+      return ask(
+        k + ' 大调改为同主音自然小调，哪三个音降低了半音？（选变化后的音）',
+        [minor[2], minor[5], minor[6]].join(' '),
+        [
+          [2, 5, 6],
+          [1, 2, 5],
+          [2, 4, 6],
+        ].map((ids) => ids.map((i) => s[i]).join(' ')),
+        '主音不变，降低第 3、6、7 级。' + major + ' → ' + minor.join(' · '),
+      )
+    }
+    if (d === 5)
+      return ask(
+        k + ' 大调的下属音？',
+        s[3],
+        s,
+        '下属音在主音上方纯四度，属音在上方纯五度。' + major,
+      )
     return ask(k + ' 大调的属音？', s[4], s, '第五级 · ' + major)
   }
   if (t === 3 || (t === 11 && d === 2)) {
@@ -439,6 +477,25 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
       why,
     )
   }
+  if (t === 5 && d >= 6) {
+    const x = chord(['5/7', '1/3', '1/2', '4/5', '6m/1', '57/4', '2m/5'][v], k)
+    const why =
+      '根音是 ' +
+      x.root +
+      '，斜线右侧指定最低音 ' +
+      x.bass +
+      '。对照组成音 ' +
+      x.notes.join('、') +
+      '。'
+    if (d === 6) return keyQ(x.name + ' · 只点最低音，忽略八度', [x.bass], why)
+    const labels = ['和弦内低音', '非和弦低音']
+    return ask(
+      x.name + ' · 低音属于左侧和弦吗？',
+      labels[Number(!x.notes.includes(x.bass))],
+      labels,
+      why,
+    )
+  }
   if (t === 5) {
     const c = chord(k + (d < 2 || d === 4 ? invFamilies[i] : '7'), k),
       p = j % c.notes.length,
@@ -488,6 +545,51 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
     pool = [...seq, ...degrees.map((x) => chord(x, k))]
   if (t === 6 || t === 7) {
     const why = k + ' 大调参照 · ' + major
+    if (t === 6 && d >= 4) {
+      const minor = d === 5,
+        ns = minor ? tones(k, 1) : s
+      const forms = minor
+        ? ['m', 'dim', '', 'm', 'm', '', '']
+        : ['maj7', 'm7', 'm7', 'maj7', '7', 'm7', 'm7b5']
+      const all = ns.map((n, i) => n + forms[i])
+      return ask(
+        k +
+          (minor ? ' 自然小调' : ' 大调') +
+          ' · 第 ' +
+          (v + 1) +
+          ' 级顺阶' +
+          (minor ? '三' : '七') +
+          '和弦？',
+        all[v],
+        all,
+        '沿 ' +
+          ns.join(' ') +
+          ' 隔一个取一个，得到 ' +
+          chord(all[v], k).notes.join(' ') +
+          '。全调依次为 ' +
+          all.join(' → '),
+      )
+    }
+    if (t === 7 && d === 6) {
+      const ns = 'G2 A2 B2 C3 D3 E3 F3 G3 A3 B3 C4'.split(' '),
+        index = j % ns.length
+      return ask(
+        '低音谱表 · 读出这个音（含八度）',
+        ns[index],
+        ns,
+        '从下往上，五线是 G2 B2 D3 F3 A3，四间是 A2 C3 E3 G3。上加一线是中央 C4。',
+        { lowStaff: index },
+      )
+    }
+    if (t === 7 && d === 7) {
+      const ids = [v, (v + 2) % 7, (v + 1) % 7]
+      return keyQ(
+        '1 = ' + k + ' · 按顺序点出旋律 ' + ids.map((i) => i + 1).join('  ') + '（忽略八度）',
+        ids.map((i) => s[i]),
+        '每个数字代表单音，先排出 ' + major + '，再按数字找位置。',
+        true,
+      )
+    }
     if (t === 6 && d === 2) return ask(k + ' 大调 · 第 ' + (v + 1) + ' 级根音？', n, s, why)
     if (t === 6 && d === 3) return keyQ(k + ' 大调 · 点出第 ' + (v + 1) + ' 级', [n], why)
     if (t === 7 && d === 5)
@@ -513,8 +615,25 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
     return ask(
       k + ' 调的 ' + src.name + ' → ' + other + ' 调',
       result.name,
-      [...keys.map((x) => chord(src.degree, x).name), result.root + result.q],
-      numberSymbol(src) + ' · 保留根音和低音的级数',
+      d
+        ? [
+            result.root + result.q,
+            result.root + '7',
+            result.root + result.q + '/' + Note.transpose(result.root, '7m'),
+          ]
+        : keys.map((x) => chord(src.degree, x).name),
+      numberSymbol(src) +
+        ' · 保留根音和低音的级数。' +
+        src.root +
+        ' → ' +
+        result.root +
+        (d
+          ? '，低音 ' +
+            src.bass +
+            ' → ' +
+            result.bass +
+            '。斜线后的数字指定低音，括号中的 7 才表示七和弦。'
+          : ''),
     )
   }
   if (t === 8 || t === 9) {
@@ -592,6 +711,51 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
     )
   }
   if (t === 10) {
+    if (d === 4) {
+      const opts = ['正格终止', '变格终止', '阻碍终止', '半终止'],
+        idx = j % 4
+      const pairs = ['5 1', '4 1', '5 6m', '2m 5']
+      return ask(
+        k +
+          ' 大调 · 乐句停在 ' +
+          parseSheet(pairs[idx], k)
+            .map((x) => x.name)
+            .join(' → ') +
+          '，按和声走向分类',
+        opts[idx],
+        opts,
+        '看句尾两步。V → I 正格，IV → I 变格，V → vi 阻碍，落在 V 是半终止。',
+      )
+    }
+    if (d === 5) {
+      const anchor = seq[v],
+        melody = [anchor.notes[1], anchor.notes[2]]
+      return ask(
+        k + ' 大调 · 旋律重音 ' + melody.join('、') + ' 都要是和弦音，选哪个顺阶三和弦？',
+        anchor.name,
+        seq.filter((x) => !melody.every((n) => x.notes.includes(n))).map((x) => x.name),
+        anchor.name +
+          ' 含 ' +
+          anchor.notes.join('、') +
+          '。这里限定顺阶三和弦，实际配和声还可用经过音或延伸音。',
+      )
+    }
+    if (d === 6) {
+      const from = j % 2 ? 3 : 6,
+        to = j % 2 ? 2 : 0
+      return keyQ(
+        s[4] +
+          '7 → ' +
+          k +
+          ' · ' +
+          s[from] +
+          ' 按常规' +
+          (j % 2 ? '下行' : '上行') +
+          '半音解决，点目标键',
+        [s[to]],
+        '属七的三音 ' + s[6] + ' 上行到主音 ' + k + '，七音 ' + s[3] + ' 下行到 ' + s[2] + '。',
+      )
+    }
     if (d === 3) {
       const x = ['4m', '37', '27', '17'][j % 4],
         reasons = ['借同主小调', '指向六级', '指向五级', '指向四级']
@@ -643,6 +807,61 @@ export function question({ t, d, k, i, j, line, chartMode }: Seed): Card {
       target: [pc(n)],
       sound: [[48 + pc(k)], [48 + pc(k) + mod(pc(n) - pc(k))]],
     })
+  if (d === 3) {
+    const prompts = [
+      '四个正拍',
+      '每拍的后半拍',
+      '第 1 拍、第 2 拍后半、第 4 拍',
+      '只在第 2 和第 4 拍',
+      '第 1 拍与第 3 拍各弹两个八分音符',
+      '第 1 拍、第二拍后半、第三拍后半',
+    ]
+    const patterns = [
+      [0, 2, 4, 6],
+      [1, 3, 5, 7],
+      [0, 3, 6],
+      [2, 6],
+      [0, 1, 4, 5],
+      [0, 3, 5],
+    ]
+    const ix = j % patterns.length
+    return ask(
+      '4/4 · 点出所有起音位置。' + prompts[ix],
+      formatSlots(patterns[ix]),
+      patterns.map(formatSlots),
+      '每拍两格，数字是正拍，& 是后半拍。只标新落键，延音处不用再点。',
+      { slots: patterns[ix] },
+    )
+  }
+  if (d === 4) {
+    const groups = ['2/4', '3/4', '4/4', '6/8'],
+      ix = j % 4
+    return ask(
+      '每小节' +
+        [
+          '两拍，每拍两个八分音符',
+          '三拍，每拍两个八分音符',
+          '四拍，每拍两个八分音符',
+          '两大拍，每拍三个八分音符',
+        ][ix] +
+        '，选对应拍号',
+      groups[ix],
+      groups,
+      '3/4 常按 2+2+2 数，6/8 常按 3+3 数。两者都有六个八分音符，重音分组不同。',
+    )
+  }
+  if (d === 5) {
+    const ns = ['起音', '延音', '休止'],
+      ix = j % 3
+    return ask(
+      '4/4 · ' +
+        ['第二拍换一个新音', '第一拍弹二分音符，持续两拍', '第一拍弹四分音符，接一拍休止'][ix] +
+        '。第二拍开始时是什么状态？',
+      ns[ix],
+      ns,
+      '先看有无新落键，再看前音是否还占用这一拍。休止时拍子仍要继续数。',
+    )
+  }
   if (d === 2) {
     const patterns = ['1 · 2 · 3 · 4', '1 · 3', '2 · 4', '1 · 2 · 4'],
       idx = j % 4

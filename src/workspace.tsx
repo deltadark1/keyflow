@@ -19,8 +19,22 @@ import {
 import { useNav } from './nav'
 import { Piano } from './ui'
 import { usePlayer, Diagram, chartFrames } from './playback'
-import { schedule, starter, catalogue, tips, mastery, statusLabels } from './training'
-import { chartModes } from './practice'
+import { slashDeck, paths, lessonDeck, passed, cycleDeck, audible, nextUnit } from './pathways'
+import {
+  Music2,
+  Check,
+  Compass as CircleIcon,
+  ArrowRightLeft,
+  Repeat,
+  Layers3,
+  AudioLines,
+  FileMusic,
+  CornerRightUp,
+  Piano as PianoIcon,
+  History,
+} from 'lucide-react'
+import { schedule, catalogue, tips, mastery, statusLabels } from './training'
+import { chartModes, formatSlots } from './practice'
 import { Header, Select, Tonic, useBegin } from './controls'
 import { edit } from './explore'
 import { Sheet } from './sheet'
@@ -55,15 +69,26 @@ import {
   latest,
   record,
   span,
-  routes,
   type Seed,
   type Attempt,
 } from './practice'
 import { useData, get, save, today } from './store'
 import { foundation } from './lessons'
+import { version } from '../package.json'
+import { Pulse } from './pulse'
 import { Studio } from './Studio'
 import { lessons } from './accompaniment'
-export const modern = ['today', 'topics', 'book', 'sheet', 'report', 'setup', 'round', 'path']
+export const modern = [
+  'today',
+  'studio',
+  'topics',
+  'book',
+  'sheet',
+  'report',
+  'setup',
+  'round',
+  'path',
+]
 const tabs = ['和弦', '音阶', '进行', '音程', '五度圈', '反查', '术语']
 const rate = (a: Attempt[]) =>
   a.length ? Math.round((a.filter((x) => x.ok).length * 100) / a.length) + '%' : '未练'
@@ -99,7 +124,7 @@ function make(t: number, d: number, k: string, i: number, j: number, line?: stri
     j:
       t === 5 && (d < 2 || d === 4)
         ? j % chord(k + invFamilies[i % count], k).notes.length
-        : (t === 9 && d === 2) || t === 8 || t === 12 || t === 10 || line
+        : (t === 9 && d === 2) || t === 8 || t === 12 || t === 10 || (t === 5 && d >= 6) || line
           ? j
           : t === 3 && !d
             ? j % 8
@@ -148,7 +173,12 @@ function PlanCard() {
   const done = attempts.filter((x) => x.date === today())
   const elapsed = done.reduce((n, a) => n + (a.duration ?? a.ms), 0) / 60000
   const learning = study[today()] ?? 0
-  const focus = plan.focus < 0 ? routes[plan.goal].ids[0] : plan.focus
+  // Keep today's completed milestone when the route advances mid-session.
+  const milestone = nextUnit(
+    plan.goal,
+    attempts.filter((x) => x.date !== today()),
+  )
+  const focus = plan.focus < 0 ? milestone.t : plan.focus
   const focused =
     done.some((x) => x.t === focus) ||
     (focus === 12 && accompaniment.some((x) => x.date === today()))
@@ -158,7 +188,7 @@ function PlanCard() {
       <div className="card row planRow">
         <Ring pct={pct} />
         <div>
-          <h3>今日计划 · {routes[plan.goal].name}</h3>
+          <h3>今日计划 · {paths[plan.goal].name}</h3>
           <small>
             学习 {Math.floor(learning / 6) / 10} / {plan.minutes} 分钟 · {done.length} 题
           </small>
@@ -170,7 +200,7 @@ function PlanCard() {
       <div className="row planRow">
         <Ring pct={pct} />
         <div>
-          <small>今日计划 · {routes[plan.goal].name}</small>
+          <small>今日计划 · {paths[plan.goal].name}</small>
           <h3>
             学习 {Math.floor(learning / 6) / 10} / {plan.minutes} 分钟
           </h3>
@@ -191,7 +221,23 @@ function PlanCard() {
           </small>
         ))}
       </div>
-      <button className="soft dailyFocus" onClick={() => go({ page: 'setup', topic: focus })}>
+      <button
+        className="soft dailyFocus"
+        onClick={() =>
+          go({
+            page: 'setup',
+            topic: focus,
+            direction:
+              focus === 12 && get().instrument
+                ? undefined
+                : plan.focus < 0
+                  ? milestone.d
+                  : focus === 12
+                    ? 3
+                    : undefined,
+          })
+        }
+      >
         练今日重点 · {topics[focus][0]} <ArrowRight />
       </button>
       <div className="planOptions">
@@ -214,7 +260,7 @@ function PlanCard() {
             />
             <Select
               name="学习目标"
-              items={routes.map((r) => r.name)}
+              items={paths.map((r) => r.name)}
               val={plan.goal}
               set={(goal) => save({ plan: { ...plan, goal } })}
             />
@@ -233,41 +279,24 @@ function PlanCard() {
 }
 function Today() {
   const { go } = useNav(),
-    { attempts: a, run } = useData(),
+    { attempts: a, run, instrument } = useData(),
     begin = useBegin()
+  const { plan } = get()
+  const unit = nextUnit(plan.goal, a)
+  const focus =
+    plan.focus >= 0 && plan.focus !== 11
+      ? (paths.flatMap((p) => p.units).find((u) => u.t === plan.focus && !audible(u)) ?? unit)
+      : unit
   const due = latest(a)
-      .filter(
-        (x) =>
-          x.at <= Date.now() &&
-          x.t !== 11 &&
-          !(x.t === 9 && x.d === 4) &&
-          !(x.t === 12 && x.d === 2),
-      )
+      .filter((x) => x.at <= Date.now() && !audible(x))
       .sort((a, b) => a.stage - b.stage || a.at - b.at),
     done = a.filter((x) => x.date === today()),
     weak = order(a)[0]
   const [size, S] = useState(0)
   const length = [5, 10, 20, 30][size]
   function daily() {
-    const { plan } = get()
-    const seq = routes[plan.goal].ids.filter((t) => t !== 11)
-    if (plan.focus >= 0 && plan.focus !== 11) seq.unshift(plan.focus)
-    const list: Seed[] = due.slice(0, Math.ceil(length / 2))
-    const offset = a.length
-    while (list.length < length) {
-      const j = list.length + offset
-      const ref = list.length % 3 === 2 ? due[j % Math.max(1, due.length)] : undefined
-      if (ref) {
-        list.push({ ...ref, k: keys[(pc(ref.k) + 7) % 12] })
-        continue
-      }
-      const t = seq[list.length === 0 ? 0 : j % seq.length],
-        d = Math.floor(j / 11) % (topics[t].length - 2)
-      const dir = (t === 12 && d === 2) || (t === 9 && d === 4) ? 0 : d
-      const en = starter(t, dir)
-      list.push(make(t, dir, keys[(Math.floor(j / 5) * 7) % 12], en[j % en.length], j % 7))
-    }
-    begin(list)
+    const review = due.slice(0, Math.floor(length * 0.4))
+    begin([...review, ...lessonDeck(focus, a, length - review.length)])
   }
   return (
     <>
@@ -282,29 +311,41 @@ function Today() {
             })}
           </span>
         </div>
-        <button className="soft" onClick={() => go({ page: 'home' })}>
-          经典版入口
-        </button>
+        <small>
+          v{version} · {instrument ? '有琴 · 可分手跟弹' : '无琴 · 屏幕作答'}
+        </small>
       </div>
+      {instrument && (
+        <section className="card spread handsOn">
+          <div>
+            <h2>在琴边 · 双手伴奏</h2>
+            <p>从低音与和弦交替开始，分手练一小节，再合手。跟弹后自行评价。</p>
+          </div>
+          <button className="primary" onClick={() => go({ page: 'studio' })}>
+            开始跟弹 <ArrowRight />
+          </button>
+        </section>
+      )}
       <div className="todayLead">
         <section className="khero">
           <div className="stack">
             <span className="badge">
-              <Timer /> {run ? '接着上次练' : '无琴短练 · 选择时长'}
+              <Timer />{' '}
+              {run ? '接着上次练' : instrument ? '热身短练 · 选择时长' : '无琴短练 · 选择时长'}
             </span>
             <h2>
               {run
                 ? '继续第 ' + (run.cursor + 1) + ' / ' + run.deck.length + ' 题'
                 : due.length
-                  ? '先复习，再换个调'
-                  : '来一轮轻松热身'}
+                  ? '先复习，再练新题'
+                  : focus.name}
             </h2>
             <p>
               {run
                 ? topics[run.deck[run.cursor].t][0]
                 : due.length
                   ? due.length + ' 道待巩固，优先安排错题和慢题。'
-                  : '认琴键、拆和弦，熟悉不同调里的音。'}
+                  : focus.hint}
             </p>
             {!run && (
               <div className="chips">
@@ -350,6 +391,29 @@ function Today() {
         </section>
         <PlanCard />
       </div>
+      {!instrument && (
+        <div className="row wrap pocket">
+          <button onClick={() => go({ page: 'path' })}>
+            <BookOpen />
+            先看学习路线
+          </button>
+          <button onClick={() => begin(lessonDeck(paths[4].units[1], a))}>
+            <Keys />
+            点键练低音
+          </button>
+          <button onClick={() => begin(lessonDeck(paths[4].units[2], a))}>
+            <AudioLines />
+            点格写节奏
+          </button>
+          <button onClick={() => go({ page: 'studio', mode: 'pulse' })}>
+            <Timer />练 8 拍
+          </button>
+          <button onClick={() => begin(slashDeck())}>
+            <Music2 />
+            G/B 换调五步
+          </button>
+        </div>
+      )}
       <div className="metrics">
         {[
           ['今日答题', done.length],
@@ -393,7 +457,7 @@ function Today() {
       <div className="card stack">
         <div className="spread">
           <h3>{weak.score > 0 ? '建议巩固 · ' + topics[weak.t][0] : '摸底与工具'}</h3>
-          <small>0.2 预览版 5</small>
+          <small>Keylab丨圈</small>
         </div>
         <div className="row wrap">
           {weak.score > 0 && (
@@ -413,7 +477,7 @@ function Today() {
           >
             能力评估 · 11 题快速摸底
           </button>
-          <button className="soft" onClick={() => go({ page: 'lab' })}>
+          <button className="soft" onClick={() => go({ page: 'studio' })}>
             伴奏实验室
           </button>
           <button className="soft" onClick={() => go({ page: 'band' })}>
@@ -476,77 +540,267 @@ function MiniLesson({ t }: { t: number }) {
     </div>
   )
 }
+const icons = [
+  Keys,
+  ArrowRightLeft,
+  CircleIcon,
+  AudioLines,
+  Layers,
+  Repeat,
+  Music2,
+  FileMusic,
+  CornerRightUp,
+  Layers3,
+  Compass,
+  Headphones,
+  PianoIcon,
+]
 function Topics({ path = false }: { path?: boolean }) {
   const { go } = useNav(),
-    { attempts: a, accompaniment } = useData(),
-    [r, R] = useState(0),
+    { attempts: a, plan, instrument } = useData(),
     begin = useBegin()
-  const ids = path ? routes[r].ids : span(topics.length)
+  const [filter, F] = useState(0),
+    [query, Q] = useState(''),
+    [selected, pick] = useState<number>(),
+    [reading, read] = useState(false)
+  const { name, units } = paths[plan.goal]
+  const marks = units.map((u) => passed(u, a))
+  const ix =
+    (selected !== undefined && units[selected] ? selected : undefined) ??
+    Math.max(
+      0,
+      units.findIndex((u, i) => !marks[i] && !audible(u)),
+    )
+  const unit = units[ix]
+  const review = latest(a).filter((x) => !x.ok || x.assisted)
+  const subset = units.filter((u) => !audible(u))
+  const groups = ['全部', '基础', '和弦', '读谱', '听辨与和声']
+  const ids = span(topics.length).filter(
+    (t) =>
+      (!filter || [1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 1][t] === filter) &&
+      topics[t].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+  )
+  const routeIcons = [Music2, FileMusic, Layers, Headphones, Keys]
   return (
     <>
-      <Header
-        title={path ? '系统学习' : '专项训练'}
-        sub={path ? '建议按序学习，熟悉的环节可跳过。' : '选一个方向，固定难点或混合练习。'}
-      />
-      <div className="row wrap">
-        {path ? (
-          <Select name="学习目标" items={routes.map((x) => x.name)} val={r} set={R} />
-        ) : (
-          <button className="soft" onClick={() => go({ page: 'path' })}>
-            按目标学习 <ArrowRight />
+      <div className="spread">
+        <div>
+          <h1>{path ? '学习路线' : '专项训练'}</h1>
+          <p>
+            {path ? '选一个目标，跟着示范一步一步学。' : '选一项就能开始，调性和难度在练习中调整。'}
+          </p>
+        </div>
+        <div className="row">
+          {!path && (
+            <input
+              aria-label="搜索练习"
+              placeholder="搜索练习"
+              value={query}
+              onChange={(e) => Q(e.target.value)}
+            />
+          )}
+          <button className="soft" onClick={() => go({ page: 'report' })}>
+            <History />
+            {path ? '学习' : '训练'}记录
           </button>
-        )}
-        <button className="soft" onClick={() => go({ page: 'train' })}>
-          经典训练与 MIDI
-        </button>
+        </div>
       </div>
-      <div className={path ? 'stack' : 'kgrid'}>
-        {ids.map((t, i) => {
-          const row = topics[t],
-            logs = a.filter((x) => x.t === t)
-          return (
-            <section className="card stack" key={t}>
-              <div className="spread">
-                <span className="eyeline">
-                  {String(i + 1).padStart(2, '0')}　/　
-                  {t === 12 ? lessons.length + ' 种弹法' : row.length - 2 + ' 个方向'}
+      {path ? (
+        <div className="learning">
+          <aside className="card">
+            <h3>我的路线</h3>
+            {paths.map((p, i) => {
+              const Icon = routeIcons[i]
+              return (
+                <button
+                  key={p.name}
+                  aria-pressed={i === plan.goal}
+                  onClick={() => {
+                    pick(undefined)
+                    read(false)
+                    save({ plan: { ...plan, goal: i, focus: -1 } })
+                  }}
+                >
+                  <Icon />
+                  <span>
+                    {p.name}
+                    <small>
+                      {
+                        [
+                          '音名、音程与音阶',
+                          '级数、谱面和移调',
+                          '构成、转位和色彩',
+                          '听辨、功能与进行',
+                          '低音、织体和换弦',
+                        ][i]
+                      }
+                    </small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              )
+            })}
+            <small>选路线会同步今日计划，重点跟随路线。听辨可跳过。</small>
+          </aside>
+          <div className="stack">
+            <div className="khero nextLesson">
+              <div className="stack">
+                <span className="badge">
+                  {name}　/　{ix + 1} · {units.length}
+                  {audible(unit) ? '　需开声音' : ''}
                 </span>
+                <h2>{unit.name}</h2>
+                <p>{unit.hint}</p>
+                <div className="row wrap">
+                  <button className="primary" onClick={() => read(!reading)}>
+                    {reading ? '收起讲解' : '看示范'} <BookOpen />
+                  </button>
+                  <button className="outlineLesson" onClick={() => begin(lessonDeck(unit, a))}>
+                    随堂练 5 题 <ArrowRight />
+                  </button>
+                  {unit.pattern != null && (
+                    <button onClick={() => go({ page: 'studio', pattern: unit.pattern })}>
+                      {instrument ? '去跟弹' : '看双手分工'}
+                    </button>
+                  )}
+                </div>
               </div>
-              <h2>{row[0]}</h2>
-              {t === 12 ? (
+              <div className="illustration">
+                <div>
+                  {span(10).map((i) => (
+                    <i key={i} className={[0, 2, 4].includes(i) ? 'lit' : ''} />
+                  ))}
+                </div>
+              </div>
+            </div>
+            {reading && (
+              <section key={plan.goal + '-' + ix} className="card stack">
+                <Handbook t={unit.t} initial={chapterFor(unit.t, unit.d)} />
+                <h3>示例题</h3>
+                <Example seed={make(unit.t, unit.d, 'C', 0, 1)} />
+                <button className="primary" onClick={() => begin(lessonDeck(unit, a))}>
+                  开始随堂练习
+                </button>
+              </section>
+            )}
+            <section className="card syllabus">
+              <div className="spread">
+                <h3>课程目录</h3>
                 <small>
-                  已自评 {new Set(accompaniment.map((x) => x.lesson)).size} / {lessons.length} 种 ·
-                  分手示范、和弦连接与编配
+                  已通过 {marks.filter(Boolean).length} / {units.length} 课
                 </small>
-              ) : (
-                <Stats t={t} logs={logs} />
-              )}
-              <p>{path || t === 12 ? row[1] : row.slice(2).join(' · ')}</p>
-              {path && t !== 12 && (
-                <details>
-                  <summary>分步讲解 · A/B 对照</summary>
-                  <MiniLesson t={t} />
-                  <hr />
-                  <Example seed={make(t, 0, 'C', 0, 1)} />
-                </details>
-              )}
-              <button
-                className={path ? 'primary' : 'soft'}
-                onClick={() => go({ page: 'setup', topic: t })}
-              >
-                进入专项 <ArrowRight />
-              </button>
+              </div>
+              <small>每课独立答对 3 道不同题即通过。长期掌握看能力中心。</small>
+              {units.map((u, i) => (
+                <button
+                  key={i}
+                  aria-pressed={i === ix}
+                  onClick={() => {
+                    pick(i)
+                    read(true)
+                    document
+                      .querySelector('main:not([style*="display: none"]) .nextLesson')
+                      ?.scrollIntoView()
+                  }}
+                >
+                  <b>{marks[i] ? <Check /> : String(i + 1).padStart(2, '0')}</b>
+                  <span>{u.name}</span>
+                  <small>{u.hint}</small>
+                  <ChevronRight />
+                </button>
+              ))}
             </section>
-          )
-        })}
-      </div>
-      {path && (
-        <button
-          className="primary"
-          onClick={() => begin(ids.flatMap((t) => [make(t, 0, 'G', 1, 2), make(t, 1, 'D', 2, 3)]))}
-        >
-          路线检测 · {ids.length * 2} 题
-        </button>
+            <details className="card" key={unit.t}>
+              <summary>分步讲解 · A/B 对照</summary>
+              <MiniLesson t={unit.t} />
+            </details>
+            <div className="row wrap">
+              <button
+                className="soft"
+                onClick={() => go({ page: 'setup', topic: unit.t, direction: unit.d })}
+              >
+                自选难度
+              </button>
+              <button
+                className="primary"
+                onClick={() => begin(subset.flatMap((u) => lessonDeck(u, a, 2)))}
+              >
+                路线检测 · {subset.length * 2} 题（静音可练）
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="trainGrid featured">
+            {(
+              [
+                [
+                  RotateCcw,
+                  '错题重练',
+                  review.length ? review.length + ' 道错题或辅助题' : '暂无错题 · 查看复习清单',
+                  () => (review.length ? begin(review.slice(-5)) : go({ page: 'report' })),
+                ],
+                [Repeat, '十二调轮练', '每次换一调，练同一级数', () => begin(cycleDeck(a))],
+                [
+                  Keys,
+                  '双手伴奏',
+                  instrument ? '20 种弹法 · 分手跟练' : '20 种弹法 · 点屏拆解',
+                  () => go({ page: 'studio' }),
+                ],
+              ] as const
+            ).map(([Icon, label, hint, fn], i) => (
+              <button key={label} className={'topicTile hue' + (i + 2)} onClick={fn}>
+                <i>
+                  <Icon />
+                </i>
+                <span>
+                  {label}
+                  <small>{hint}</small>
+                </span>
+                <ArrowRight />
+              </button>
+            ))}
+          </div>
+          <div className="spread">
+            <h2>分项练习</h2>
+            <div className="chips">
+              {groups.map((s, i) => (
+                <button key={s} className={filter === i ? 'sel' : ''} onClick={() => F(i)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="trainGrid">
+            {ids.map((t) => {
+              const Icon = icons[t],
+                row = topics[t]
+              return (
+                <button
+                  key={t}
+                  className={'topicTile hue' + Math.floor(t / 3)}
+                  onClick={() => go({ page: 'setup', topic: t })}
+                >
+                  <i>
+                    <Icon />
+                  </i>
+                  <span>
+                    {row[0]}
+                    <small>{row.slice(2, 4).join(' · ')}</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+              )
+            })}
+          </div>
+          {!ids.length && <p>没有匹配项，试试“低音”或“节奏”。</p>}
+          <div className="row wrap pocket">
+            <button onClick={() => go({ page: 'path' })}>按目标学习</button>
+            <button onClick={() => go({ page: 'train' })}>经典训练与 MIDI</button>
+            <button onClick={() => go({ page: 'band' })}>乐队编配</button>
+          </div>
+        </>
       )}
     </>
   )
@@ -557,6 +811,9 @@ function Example({ seed }: { seed: Seed }) {
   return (
     <div className="stack">
       <strong>{q.title}</strong>
+      {q.lowStaff != null && <BassStaff index={q.lowStaff} />}
+      {q.staff && <Staff notes={q.staff} />}
+      {q.show && <Piano hide classes left={q.show} />}
       {q.sound && (
         <button className="soft" onClick={() => player.notes(q.sound!)}>
           听示例
@@ -586,28 +843,30 @@ function reference(t: number, d: number, k: string, i: number, j?: number) {
 }
 function Setup() {
   const { route } = useNav()
-  const [view, choose] = useState(route.direction != null ? 2 : 0)
-  if (route.topic !== 12) return <Questions />
+  const [view, choose] = useState(route.mode === 'pulse' ? 3 : route.direction != null ? 2 : 0)
+  if (route.topic !== 12 && route.page !== 'studio') return <Questions />
   return (
     <>
-      <Header title="节奏与织体 · 双手伴奏" />
-      <div className="sourceTabs">
-        {['伴奏跟练', '核心知识', '基础题复习'].map((s, i) => (
-          <button key={s} aria-pressed={view === i} onClick={() => choose(i)}>
-            {s}
-          </button>
-        ))}
+      <div className="studioHeader">
+        <Header title="伴奏实验室" />
+        <div className="sourceTabs">
+          {['伴奏跟练', '核心知识', '基础题复习', '稳拍'].map((s, i) => (
+            <button key={s} aria-pressed={view === i} onClick={() => choose(i)}>
+              {s}
+            </button>
+          ))}
+        </div>
       </div>
       <Activity mode={view === 0 ? 'visible' : 'hidden'}>
         <Studio />
       </Activity>
-      {view === 1 ? <TextureGuide /> : view === 2 ? <Questions /> : null}
+      {view === 1 ? <TextureGuide /> : view === 2 ? <Questions /> : view === 3 ? <Pulse /> : null}
     </>
   )
 }
 function Questions() {
   const { route, go } = useNav(),
-    t = route.topic ?? 0,
+    t = route.topic ?? (route.page === 'studio' ? 12 : 0),
     row = topics[t],
     begin = useBegin()
   const [d, D] = useState(route.direction ?? 0),
@@ -651,12 +910,10 @@ function Questions() {
     <>
       {t !== 12 && <Header title={row[0]} />}
       <section className="card stack">
-        {t !== 12 && (
-          <details className="lessonEntry">
-            <summary>核心知识手册 · 讲解、试听与自测</summary>
-            <Handbook t={t} />
-          </details>
-        )}
+        <details className="lessonEntry">
+          <summary>核心知识手册 · 讲解、试听与自测</summary>
+          <Handbook key={d} t={t} initial={chapterFor(t, mixed ? 0 : d, pool[0])} />
+        </details>
         {route.step != null &&
           t === 9 &&
           d === 2 &&
@@ -774,7 +1031,8 @@ function Questions() {
         {[4, 6, 7, 8].includes(t) &&
           !mixed &&
           !(t === 4 && [2, 3].includes(d)) &&
-          !(t === 6 && d === 3) && (
+          !(t === 6 && d === 3) &&
+          !(t === 7 && d === 7) && (
             <label>
               <input type="checkbox" checked={typing} onChange={(e) => Y(e.target.checked)} />{' '}
               隐藏选项，手动拼写（符号按示例）
@@ -809,6 +1067,25 @@ function Questions() {
   )
 }
 
+function BassStaff({ index }: { index: number }) {
+  const y = 108 - index * 8
+  return (
+    <svg style={{ width: '100%', height: 146 }} viewBox="0 0 280 156" aria-label="低音谱表">
+      {span(5).map((i) => (
+        <path key={i} stroke="#45524f" d={'M12 ' + (44 + i * 16) + ' h256'} />
+      ))}
+      <path
+        fill="currentColor"
+        d="M27 62 C24 33 74 34 64 68 Q57 87 23 101 Q55 80 54 59 C54 40 33 43 30 57 A7 7 0 1 1 27 62"
+      />
+      {[52, 68].map((cy) => (
+        <circle key={cy} cx="73" cy={cy} r="3" />
+      ))}
+      {index === 10 && <path stroke="currentColor" d="M138 28 h36" />}
+      <ellipse cx="156" cy={y} rx="11" ry="7" transform={'rotate(-16 156 ' + y + ')'} />
+    </svg>
+  )
+}
 function Staff({ notes }: { notes: string[] }) {
   const pos = (n: string) => 'CDEFGAB'.indexOf(n[0])
   return (
@@ -839,6 +1116,7 @@ function Staff({ notes }: { notes: string[] }) {
   )
 }
 function Round() {
+  const retry = useBegin()
   const [run, update] = useState(get().run),
     { go, back } = useNav()
   const [summary, S] = useState<typeof run>(null)
@@ -851,7 +1129,7 @@ function Round() {
   const weak = results
     .filter((a) => !a.ok || a.slow || a.assisted)
     .sort((a, b) => Number(a.ok) - Number(b.ok))
-  const focus = weak[0]?.t ?? routes[plan.goal].ids[0]
+  const focus = weak[0]?.t ?? nextUnit(plan.goal, attempts).t
   if (summary || !run)
     return (
       <section className="card stack">
@@ -872,6 +1150,20 @@ function Round() {
               {plan.focus === focus && plan.minutes === 5 ? '已采用计划' : '采用推荐计划'}
             </button>
           </>
+        )}
+        {weak.length > 0 && (
+          <div className="studyHow">
+            <b>下一步 · {topics[weak[0].t][0]}</b>
+            <p>
+              {weak[0].chartMode != null
+                ? chartModes[weak[0].chartMode]
+                : topics[weak[0].t][2 + weak[0].d]}
+              　{question(weak[0]).why}
+            </p>
+            <button className="soft" onClick={() => retry(weak.slice(0, 5))}>
+              再练本轮薄弱题 · {Math.min(5, weak.length)} 题
+            </button>
+          </div>
         )}
         <button className="soft" onClick={back}>
           返回练习来源
@@ -914,6 +1206,7 @@ function Exercise({
   const clock = useRef(0),
     player = usePlayer(q.title),
     [heard, E] = useState(false)
+  const { quiet } = useData()
   useEffect(() => {
     clock.current = performance.now()
     const blur = () => {
@@ -1052,11 +1345,22 @@ function Exercise({
           ) : (
             <small>超过 {limit} 秒标为慢题，不强制交卷</small>
           )}
+          {q.lowStaff != null && <BassStaff index={q.lowStaff} />}
           {q.staff && <Staff notes={q.staff} />}
           {q.voicing && <Piano hide right={q.voicing} />}
           {(q.target || q.show) && (
             <>
+              {!q.sound && (
+                <button
+                  className="minor"
+                  aria-pressed={quiet}
+                  onClick={() => save({ quiet: !quiet })}
+                >
+                  {quiet ? '点键已静音' : '点键发声'} · 切换
+                </button>
+              )}
               <Piano
+                quiet={quiet && !q.sound}
                 lo={60}
                 hi={72}
                 hide
@@ -1086,7 +1390,41 @@ function Exercise({
               )}
             </>
           )}
+          {q.slots && (
+            <>
+              <div className="tapGrid">
+                {span(8).map((i) => (
+                  <button
+                    key={i}
+                    disabled={!!fb}
+                    aria-pressed={picked.includes(i)}
+                    className={
+                      fb ? (q.slots!.includes(i) ? 'hit' : picked.includes(i) ? 'miss' : '') : ''
+                    }
+                    onClick={() =>
+                      P(
+                        picked.includes(i)
+                          ? picked.filter((x) => x !== i)
+                          : [...picked, i].sort((a, b) => a - b),
+                      )
+                    }
+                  >
+                    {formatSlots([i])}
+                  </button>
+                ))}
+              </div>
+              <button
+                className="primary"
+                disabled={!picked.length || !!fb}
+                onClick={() => submit(formatSlots(picked))}
+              >
+                提交落点
+              </button>
+              {fb && <small>绿色为正确落点，橙色为多点的位置。这里只检查位置。</small>}
+            </>
+          )}
           {!q.target &&
+            !q.slots &&
             (item.typed ? (
               <form
                 className="row"
@@ -1180,6 +1518,7 @@ function CheckExample({ seed }: { seed: Seed }) {
       )}
       {q.show && <Piano hide classes left={q.show} />}
       {q.voicing && <Piano hide right={q.voicing} />}
+      {q.lowStaff != null && <BassStaff index={q.lowStaff} />}
       {q.staff && <Staff notes={q.staff} />}
       {q.target ? (
         <button className="soft" onClick={() => pick(q.answer)}>
@@ -2038,7 +2377,7 @@ export function Workspace() {
         <Book />
       ) : page === 'sheet' ? (
         <Sheet />
-      ) : page === 'setup' ? (
+      ) : page === 'setup' || page === 'studio' ? (
         <Setup />
       ) : page === 'round' ? (
         <Round />

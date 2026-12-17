@@ -1,4 +1,6 @@
-# Keyflow · Piano accompaniment practice
+# Keylab丨圈 · Piano accompaniment practice
+
+Local v0.3.0 preview. Open `preview/Keyflow.html` to practice on screen or switch to instrument mode. The public links and stable release notes below refer to the earlier Keyflow build.
 
 [Play in the browser](https://deltadark1.github.io/keyflow/) · [中文](README.md) · [Offline build](https://github.com/deltadark1/keyflow/releases/latest)
 

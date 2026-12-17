@@ -38,7 +38,8 @@ try {
   await p.reload()
   await click('继续练习')
   for (let i = 1; i < 5; i++) {
-    await p.locator('.answer').first().tap()
+    await btn('C4')
+    await p.getByText(/提交 ·/).tap()
     await click(i === 4 ? '本轮总结' : '下一题')
   }
   await click('查看薄弱项')
@@ -70,7 +71,7 @@ try {
   await check()
   for (const width of [320, 390, 768, 1280]) {
     await p.setViewportSize({ width, height: 840 })
-    for (const t of ['今日', '专项', '字典', '读谱', '能力']) {
+    for (const t of ['今日', '训练', '字典', '读谱', '能力']) {
       await btn(t)
       await check()
       if (width === 1280 && t === '今日') await p.screenshot({ path: 'desk.png' })
@@ -98,17 +99,17 @@ try {
   await click('继续练习')
   await p.locator('h2').filter({ hasText: 'F#m7b5' }).waitFor()
   await click('暂存退出')
-  await btn('专项')
-  const n = await p.getByText('进入专项', { exact: true }).count()
+  await btn('训练')
+  const n = await p.locator('main:visible .trainGrid:not(.featured) button').count()
   assert.equal(n, 13)
   for (let t = 0; t < n; t++) {
-    await p.getByText('进入专项', { exact: true }).nth(t).tap()
+    await p.locator('main:visible .trainGrid:not(.featured) button').nth(t).tap()
     if (t === 12) await click('基础题复习')
     await p.getByLabel('训练方向').selectOption({ label: '混合方向' })
     await click('开始训练 · 5 题')
     await p.locator('.exercise:visible h2').waitFor()
     await check()
-    await btn('专项')
+    await btn('训练')
   }
   await click('按目标学习')
   await p.locator('summary:visible').filter({ hasText: '分步讲解' }).first().tap()

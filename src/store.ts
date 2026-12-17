@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { keys, chord } from './theory'
 import { type Attempt, type Seed, topics, scope, chartTopics } from './practice'
 import { parseSheet, roots } from './library'
-import { scales } from './rotation'
+import { families, scales } from './rotation'
 import { lessons } from './accompaniment'
 export const today = () => new Date().toLocaleDateString('sv-SE')
 export type Question = {
@@ -54,7 +54,20 @@ type Run = {
   right: number
   slow: number
 }
+export type StudioPreset = {
+  line: string
+  k: string
+  id: number
+  voice: number
+  tone: number
+  bpm: number
+  custom: Record<number, number>
+  colors: Record<number, string>
+}
 const defaults = {
+  studioPresets: [] as StudioPreset[],
+  instrument: false,
+  quiet: false,
   accompaniment: [] as {
     date: string
     lesson: number
@@ -123,6 +136,37 @@ export function decode(raw: string): Data {
     return v.chartMode === undefined || !!v.line
   }
   if (
+    !Array.isArray(x.studioPresets) ||
+    !x.studioPresets.every((p: StudioPreset) => {
+      const l = lessons[p.id]
+      if (
+        !l ||
+        !Number.isInteger(p.id) ||
+        !roots.includes(p.k) ||
+        typeof p.line !== 'string' ||
+        ![p.voice, p.tone, p.bpm].every(Number.isInteger) ||
+        p.voice < 0 ||
+        p.voice > 8 ||
+        p.tone < 0 ||
+        p.tone > 3 ||
+        p.bpm < 40 ||
+        p.bpm > 160
+      )
+        return false
+      const cs = parseSheet(p.line, p.k)
+      return (
+        Object.entries(p.custom).every(
+          ([idx, i]) =>
+            cs[+idx] &&
+            Number.isInteger(i) &&
+            lessons[i]?.division === l.division &&
+            lessons[i].beats === l.beats,
+        ) &&
+        Object.entries(p.colors).every(
+          ([idx, q]) => cs[+idx] && typeof q === 'string' && families.includes(q),
+        )
+      )
+    }) ||
     !Array.isArray(x.accompaniment) ||
     !x.accompaniment.every(
       (s: Data['accompaniment'][number]) =>
@@ -163,7 +207,7 @@ export function decode(raw: string): Data {
     ) ||
     !Number.isInteger(x.plan?.goal) ||
     x.plan.goal < 0 ||
-    x.plan.goal >= 4 ||
+    x.plan.goal >= 5 ||
     ![3, 5, 10, 15, 20, 30].includes(x.plan.minutes) ||
     ![x.plan.focus, x.recommended].every(
       (i) => Number.isInteger(i) && i >= -1 && i < topics.length,

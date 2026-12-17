@@ -45,6 +45,7 @@ import './style.css'
 import { stop as stopAudio } from './audio'
 import { Workspace, modern } from './workspace'
 import './workspace.css'
+import './keylab.css'
 const classicTabs = [
   ['home', '首页', House],
   ['study', '学习', LibraryBig],
@@ -329,6 +330,7 @@ function Train() {
   )
 }
 function App() {
+  const { instrument } = useData()
   const [history, set] = useState<Route[]>([
       { page: location.hash === '#classic' ? 'home' : 'today' },
     ]),
@@ -392,15 +394,17 @@ function App() {
   const tabs = fresh
     ? ([
         ['today', '今日', House],
-        ['topics', '专项', AudioLines],
-        ['book', '字典', LibraryBig],
+        ['path', '学习', GraduationCap],
+        ['topics', '训练', AudioLines],
+        ['studio', '伴奏', Piano],
         ['sheet', '读谱', BookOpenCheck],
-        ['report', '能力', UserRound],
+        ['book', '字典', LibraryBig],
+        ['report', '能力', Activity],
       ] as const)
     : classicTabs
   const current =
-    page === 'path'
-      ? 'today'
+    page === 'setup' && route.topic === 12
+      ? 'studio'
       : page === 'setup' || page === 'round'
         ? 'topics'
         : page === 'quiz'
@@ -416,12 +420,13 @@ function App() {
         <div className="shell bar">
           <button className="brand" onClick={() => nav([{ page: 'today' }])}>
             <img src="./logo.svg" alt="" />
-            Keyflow
+            Keylab丨圈
           </button>
-          <nav>
+          <nav aria-label="主菜单">
             {tabs.map(([p, n, Icon]) => (
               <button
                 key={p}
+                aria-current={p === current ? 'page' : undefined}
                 className={p === current ? 'active' : ''}
                 onClick={() => nav([{ page: p }])}
               >
@@ -431,14 +436,31 @@ function App() {
             ))}
           </nav>
           <div className="row tools">
-            {!fresh && (
+            {fresh ? (
+              <>
+                <div className="switcher" role="group" aria-label="练习环境">
+                  {['无琴', '有琴'].map((name, i) => (
+                    <button
+                      key={name}
+                      aria-pressed={instrument === !!i}
+                      onClick={() => save({ instrument: !!i })}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <button className="classicLink" onClick={() => nav([{ page: 'home' }])}>
+                  经典版
+                </button>
+              </>
+            ) : (
               <button className="soft" onClick={() => nav([{ page: 'today' }])}>
                 新版
               </button>
             )}
-            <button className="ask" onClick={() => M('teacher')}>
+            <button className="ask" aria-label="AI 老师" onClick={() => M('teacher')}>
               <Sparkles />
-              AI 老师
+              <span>AI 老师</span>
             </button>
             <button className="avatar" aria-label="我的档案" onClick={() => nav([{ page: 'me' }])}>
               <img src="./cat.svg" alt="" />

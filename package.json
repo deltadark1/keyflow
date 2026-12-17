@@ -1,13 +1,14 @@
 {
   "name": "keyflow",
-  "version": "0.2.0-preview.5",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "preview:local": "tsc --noEmit && vite build --base ./ --outDir preview/dist && cd preview && node ../cache.mjs && node ../standalone.mjs",
     "format": "prettier --write src tests *.mjs index.html package.json tsconfig.json",
+    "snapshot:local": "npm test && npm run test:preview && node snapshot.mjs",
     "test:browser": "node tests/browser.mjs",
-    "test:preview": "npm run preview:local && cd preview && node ../tests/preview.mjs && node ../tests/workbench.mjs && node ../tests/studio.mjs && node ../tests/browser.mjs",
+    "test:preview": "npm run preview:local && cd preview && node ../tests/preview.mjs && node ../tests/workbench.mjs && node ../tests/studio.mjs && node ../tests/keylab.mjs && node ../tests/browser.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base ./ && node cache.mjs && node standalone.mjs",
     "start": "node server.mjs",

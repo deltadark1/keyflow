@@ -1,0 +1,437 @@
+html {
+  scroll-padding-top: 76px;
+}
+main:has(> .kf) {
+  padding-top: 0;
+}
+.bar:not(:has(.switcher)) .ask span {
+  display: inline;
+}
+.kf:has(.workstation) {
+  gap: 12px;
+}
+.kf .learning .khero .primary {
+  margin-top: 0;
+}
+.learning .nextLesson .illustration {
+  bottom: -10px;
+}
+.kf .learning .nextLesson .row svg {
+  color: inherit;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+}
+.bar {
+  height: 70px;
+  gap: 8px;
+  white-space: nowrap;
+}
+.brand {
+  font-size: 23px;
+  gap: 6px;
+}
+.brand img {
+  width: 32px;
+}
+.bar nav,
+.bar .tools {
+  gap: 5px;
+}
+.bar nav button {
+  padding: 10px 12px;
+  gap: 6px;
+}
+.bar nav button.active,
+.switcher button[aria-pressed='true'] {
+  color: #125b4c;
+  background: #e1f2eb;
+}
+.bar .ask {
+  padding: 8px;
+  border: 0;
+}
+.bar .ask span {
+  display: none;
+}
+.bar .avatar,
+.bar .avatar img {
+  width: 32px;
+  height: 32px;
+}
+.switcher {
+  display: flex;
+  background: #f5f6f3;
+  border-radius: 10px;
+  padding: 3px;
+}
+.switcher button,
+.classicLink {
+  font-size: 13px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.classicLink {
+  color: #395c54;
+}
+.kf {
+  --ink: #19322f;
+  max-width: 1136px;
+  color: var(--ink);
+}
+.kf .primary:not(.khero *),
+.kf .chips .sel {
+  background: #146653;
+  color: white;
+}
+.kf .soft,
+.pocket button {
+  background: #eaf4ef;
+  color: #145744;
+}
+.kf .card,
+.topicTile {
+  border: 1px solid #e2e9e5;
+  box-shadow: 0 3px 10px #21392f03;
+  border-radius: 16px;
+}
+.kf .handsOn {
+  background: #e6f4ed;
+}
+.pocket button {
+  padding: 11px 15px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.trainGrid,
+.learning {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.topicTile {
+  display: flex;
+  text-align: left;
+  justify-content: start;
+  gap: 14px;
+  background: white;
+  padding: 17px;
+  font-size: 16px;
+  min-height: 85px;
+}
+.topicTile i,
+.learning aside button > svg:first-child {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  background: var(--hue);
+}
+.hue0 {
+  --fg: #376eba;
+  --hue: #e7f1ff;
+}
+.hue1,
+.hue4,
+.learning aside {
+  --fg: #126e57;
+  --hue: #ddf1e9;
+}
+.hue2 {
+  --fg: #bd4d20;
+  --hue: #fbe9da;
+}
+.hue3 {
+  --fg: #7951b4;
+  --hue: #eee9fa;
+}
+.featured .topicTile {
+  background: var(--hue);
+  border: 0;
+  padding-block: 22px;
+}
+.featured i {
+  background: #ffffffb3;
+}
+.topicTile > svg,
+.learning button > svg:last-child {
+  margin-left: auto;
+  width: 16px;
+  color: #7d9089;
+}
+.topicTile small,
+.learning aside small {
+  display: block;
+  margin-top: 3px;
+}
+.topicTile:hover,
+.learning aside button:hover,
+.syllabus button:hover {
+  box-shadow: inset 0 0 0 1px #79b49f;
+}
+.learning {
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.learning > .stack {
+  min-width: 0;
+}
+.learning aside button,
+.syllabus > button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 16px 6px;
+  gap: 12px;
+  border-radius: 10px;
+}
+.learning aside button[aria-pressed='true'] {
+  background: #edf8f2;
+  color: #15634f;
+}
+.learning aside button > svg:first-child {
+  padding: 10px;
+}
+.learning aside h3 {
+  margin-bottom: 12px;
+}
+.learning .khero {
+  min-height: 210px;
+  padding: 25px 30px;
+  border-radius: 18px;
+}
+.learning .illustration {
+  width: 33%;
+}
+.learning .khero .stack {
+  max-width: 72%;
+}
+.outlineLesson {
+  border: 1px solid #ffffff70;
+  padding: 11px 15px;
+  border-radius: 12px;
+}
+.syllabus > button {
+  border-top: 1px solid #eef2f0;
+  padding-block: 14px;
+}
+.syllabus > button b {
+  border-radius: 50%;
+  background: #edf3ef;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 13px;
+  color: #1b6955;
+}
+.syllabus > button[aria-pressed='true'] b {
+  color: white;
+  background: #116652;
+}
+.syllabus > button span {
+  min-width: 32%;
+}
+.pulseCoach .pulsePad {
+  width: 100%;
+  height: 140px;
+  border-radius: 20px;
+  background: #154c42;
+  color: white;
+  font-size: 22px;
+  touch-action: none;
+  user-select: none;
+}
+.pulsePad i {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #d5ef97;
+  animation: keylabPulse linear infinite;
+}
+@keyframes keylabPulse {
+  0% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  45%,
+  100% {
+    opacity: 0.19;
+    transform: scale(0.8);
+  }
+}
+.tapGrid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+.tapGrid button {
+  height: 56px;
+  background: #f1f3f0;
+  border-radius: 9px;
+}
+.tapGrid button[aria-pressed='true'],
+.tapGrid .hit {
+  background: #1d7863;
+  color: white;
+  opacity: 1;
+}
+.tapGrid .miss[aria-pressed='true'] {
+  background: #c75228;
+}
+@media (max-width: 1160px) {
+  .bar.shell {
+    width: 96%;
+  }
+  .bar nav button {
+    padding: 10px 7px;
+  }
+  .bar .avatar {
+    display: none;
+  }
+  .bar nav {
+    gap: 0;
+  }
+}
+@media (min-width: 851px) and (max-width: 990px) {
+  .bar nav button {
+    flex-direction: column;
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 850px) {
+  html {
+    scroll-padding-top: 65px;
+    scroll-padding-bottom: 80px;
+  }
+  .bar {
+    height: 56px;
+  }
+  .bar nav button {
+    padding: 6px 0;
+    gap: 3px;
+    min-height: 50px;
+  }
+  .bar nav {
+    gap: 0;
+  }
+  .trainGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .learning {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .kf .learning aside {
+    padding: 4px;
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+  }
+  .learning aside button {
+    flex: none;
+    width: auto;
+    font-size: 14px;
+    padding: 12px;
+  }
+  .learning aside small,
+  .learning aside h3,
+  .learning aside button > svg {
+    display: none !important;
+  }
+  .learning .khero .stack {
+    max-width: 100%;
+  }
+  .learning .illustration {
+    opacity: 0.22;
+  }
+}
+@media (max-width: 600px) {
+  .kf {
+    padding-top: 14px;
+    gap: 14px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 4px;
+  }
+  .brand img {
+    width: 25px;
+  }
+  .bar,
+  .bar .tools {
+    gap: 2px;
+  }
+  .bar nav button {
+    font-size: 12px;
+  }
+  .bar .ask {
+    padding: 6px;
+  }
+  .switcher button,
+  .classicLink {
+    padding: 8px 6px;
+  }
+  .topicTile {
+    font-size: 14px;
+    padding: 12px;
+    gap: 8px;
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .topicTile i {
+    height: 32px;
+    width: 32px;
+    border-radius: 9px;
+  }
+  .topicTile > svg {
+    display: none;
+  }
+  .featured {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .featured .topicTile {
+    align-items: center;
+    flex-direction: row;
+    min-height: 58px;
+    padding: 8px 12px;
+  }
+  .featured .topicTile > svg {
+    display: block;
+  }
+  .topicTile small {
+    font-size: 12px;
+  }
+  .learning .khero {
+    padding: 20px;
+  }
+  .syllabus > button small {
+    display: none;
+  }
+  .tapGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 365px) {
+  .brand img {
+    display: none;
+  }
+  .brand {
+    font-size: 17px;
+  }
+  .switcher button,
+  .classicLink {
+    padding: 8px 5px;
+  }
+}

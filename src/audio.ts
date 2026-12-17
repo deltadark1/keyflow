@@ -70,7 +70,7 @@ export function play(
   count: boolean,
   onStep: (v: number) => void,
   done: () => void,
-  grid = { division: 2, beats: 4 },
+  grid: { division: number; beats: number; durations?: number[] } = { division: 2, beats: 4 },
 ) {
   stop()
   let ac: AudioContext
@@ -89,22 +89,30 @@ export function play(
     // Step zero follows the count-in. The first click must be scheduled in the future.
     base = ac.currentTime + 0.065 + (count ? bar * dt : 0),
     length = end - start
+  // Variable-tempo practice is a finite score. Use the same clock for audio and playhead.
+  const times = [0]
+  if (grid.durations) for (const sec of grid.durations) times.push(times.at(-1)! + sec)
+  const time = (i: number) => base + (times[i] ?? i * dt)
+  let cursor = 0
   let next = count ? -bar : 0,
     prev = -100
   function schedule() {
-    while (base + next * dt < ac.currentTime + 0.18 && (loop || next < length)) {
-      const t = base + next * dt,
+    while (time(next) < ac.currentTime + 0.18 && (loop || next < length)) {
+      const t = time(next),
         step = start + (next % length)
       if ((click || next < 0) && next % grid.division === 0)
         sound(bus, next % bar ? 81 : 88, t, 0.035, 4, 0.58)
       if (next >= 0)
         for (const e of events)
-          if (e.at === step) sound(bus, e.m, t, e.len * dt * 0.96, tone, e.gain)
+          if (e.at === step)
+            sound(bus, e.m, t, e.len * (grid.durations?.[next] ?? dt) * 0.96, tone, e.gain)
       next++
     }
   }
   function draw() {
-    const pos = Math.floor((ac.currentTime - base) / dt)
+    while (grid.durations && cursor < length && time(cursor + 1) <= ac.currentTime) cursor++
+    const pos =
+      grid.durations && ac.currentTime >= base ? cursor : Math.floor((ac.currentTime - base) / dt)
     if (!loop && pos >= length) {
       stop()
       done()

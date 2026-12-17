@@ -39,6 +39,9 @@ test('复习间隔、重新出错、学习日幂等与备份', async () => {
     assert.deepEqual(daily().done, [1, 0])
     const raw = memory.get('keyflow.preview.2')
     const old = JSON.parse(raw)
+    delete old.quiet
+    delete old.instrument
+    delete old.studioPresets
     delete old.attempts
     delete old.stars
     delete old.run

@@ -7,6 +7,9 @@ dist/
 Keyflow.html
 Keyflow-*.zip
 Keyflow*.json
+Keylab*.json
+Keylab*.html
+Keylab*.mid
 *.pem
 *.key
 .env.local

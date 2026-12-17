@@ -48,7 +48,10 @@ test('各方向按题型使用有效范围，转位锁定和自选调生效', ()
   assert.equal(question(list[0]).answer, 'D')
   assert.equal(question(list[1]).answer, '第二转位')
   for (const q of catalogue(5, { dirs: [0, 1, 4], k: 'C' })) assert.ok(question(q).answer)
-  assert.equal(catalogue(12).length, 14)
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((d) => catalogue(12, { dirs: [d] }).length),
+    [6, 4, 4, 6, 4, 3],
+  )
   assert.equal(catalogue(8, { dirs: [0], k: 'D' }).length, 77)
 })
 test('E 的属七解法给出目标、逐键路径、组成音', () => {

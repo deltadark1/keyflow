@@ -163,3 +163,248 @@
     padding: 8px 10px;
   }
 }
+
+.kf:has(.workstation) .khead h1 {
+  font-size: 23px;
+}
+.kf:has(.workstation.focused) > .studioHeader {
+  display: none;
+}
+.studioHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.studioHeader .sourceTabs {
+  flex: 0 1 430px;
+}
+@media (max-width: 760px) {
+  .studioHeader .khead {
+    display: none;
+  }
+  .studioHeader .sourceTabs {
+    width: 100%;
+  }
+  .studioHeader .sourceTabs button {
+    padding: 8px 2px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .studioHeader .sourceTabs button:nth-child(3) {
+    flex: 1.3;
+  }
+}
+.workstation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 266px;
+  gap: 16px;
+  align-items: start;
+}
+.labTools {
+  grid-column: 1/-1;
+}
+.kf .workstation .parameters {
+  grid-column: 2;
+  grid-row: 2;
+  gap: 10px;
+  padding: 18px;
+}
+.workstation .studioFields {
+  grid-template-columns: 100%;
+}
+.parameters .field {
+  gap: 4px;
+}
+.kf .workstation .liveDesk {
+  grid-column: 1;
+  grid-row: 2;
+  gap: 9px;
+  padding: 16px;
+}
+.liveDesk [hidden],
+.focused .parameters:not(.expanded),
+.workstation:not(.focused) .labTools button:last-child {
+  display: none;
+}
+.workstation.focused:not(:has(.expanded)) {
+  grid-template-columns: 100%;
+}
+.noteRoll {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  background: #f7faf8;
+  border: 1px solid #dae5df;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pitches {
+  display: grid;
+  text-align: center;
+  font-size: 12px;
+}
+.pitches span,
+.lane {
+  height: 24px;
+  line-height: 24px;
+  border-top: 1px solid #e3ebe6;
+}
+.pitches span {
+  background: #fff;
+}
+.pitches b {
+  line-height: 30px;
+}
+.markers {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.markers button {
+  flex: 1;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  padding-top: 5px;
+  align-items: flex-start;
+  font-size: 12px;
+  border-left: 1px solid #e0e8e4;
+  z-index: 2;
+}
+.markers button[aria-pressed='true'] {
+  background: #07997713;
+}
+.tracks {
+  position: relative;
+  padding-top: 30px;
+}
+.lane {
+  position: relative;
+  pointer-events: none;
+}
+.lane i {
+  position: absolute;
+  top: 3px;
+  height: calc(100% - 6px);
+  border-radius: 4px;
+  background: #ffb68f;
+}
+.lane .L {
+  background: #74cdb0;
+}
+.needle {
+  position: absolute;
+  top: 27px;
+  bottom: 0;
+  width: 2px;
+  background: #174a3c;
+  pointer-events: none;
+}
+.needle:before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -3px;
+  border: 4px solid transparent;
+  border-top-color: #174a3c;
+}
+.kf .liveDesk .gridView {
+  font-size: 13px;
+  padding: 0;
+  border: 0;
+}
+.gridView .rhythm {
+  margin-top: 14px;
+}
+.liveDesk .piano {
+  height: 115px;
+}
+.liveDesk .studioTransport button,
+.studioTransport .field select {
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.liveDesk .scoreHeading h3 {
+  font-size: 16px;
+}
+.liveDesk .studioTempo {
+  font-size: 13px;
+}
+.practiceStrip button {
+  min-width: 23%;
+  padding: 9px;
+  gap: 0;
+}
+@media (max-width: 900px) {
+  .workstation,
+  .workstation.focused {
+    grid-template-columns: 100%;
+    gap: 9px;
+  }
+  .workstation .parameters:not(.expanded) {
+    display: none;
+  }
+  .kf .workstation .parameters,
+  .kf .workstation .liveDesk {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .workstation:not(.focused) .labTools button:last-child {
+    display: flex;
+  }
+  .kf .workstation .liveDesk {
+    padding: 12px;
+    gap: 8px;
+  }
+  .kf .labTools .soft,
+  .kf .liveDesk .soft,
+  .liveDesk .studioTransport button,
+  .studioTransport .field select,
+  .kf .liveDesk .chips button {
+    font-size: 13px;
+    padding: 7px 9px;
+    min-height: 36px;
+  }
+  .kf .liveDesk .chips,
+  .kf .liveDesk .studioTransport {
+    gap: 5px;
+  }
+  .liveDesk .scoreHeading h3,
+  .liveDesk .spread b {
+    font-size: 13px;
+  }
+  .liveDesk .spread small,
+  .liveDesk .spread b.leftInk,
+  .liveDesk .spread b.rightInk {
+    font-size: 12px;
+  }
+  .pitches span,
+  .lane {
+    height: 19px;
+    line-height: 19px;
+  }
+  .pitches,
+  .markers button {
+    font-size: 10px;
+  }
+  .noteRoll {
+    grid-template-columns: 33px 1fr;
+  }
+  .practiceStrip button {
+    padding: 5px 8px;
+  }
+  .practiceStrip small {
+    font-size: 11px;
+  }
+  .kf .liveDesk .piano {
+    height: 87px;
+  }
+  .kf:has(.workstation) .khead h1 {
+    font-size: 22px;
+  }
+  .kf:has(.workstation) {
+    gap: 9px;
+  }
+  .kf .liveDesk .recall .piano {
+    height: 140px;
+  }
+}

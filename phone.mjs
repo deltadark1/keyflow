@@ -7,7 +7,12 @@ import { createInterface } from 'node:readline/promises'
 import { pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 
-const page = readFileSync(new URL('./Keyflow.html', import.meta.url))
+const page = readFileSync(
+  new URL(
+    process.argv.includes('--preview') ? './preview/Keyflow.html' : './Keyflow.html',
+    import.meta.url,
+  ),
+)
 const port = 4174
 
 export function networks() {
@@ -49,7 +54,7 @@ export function serve({ address, cidr }) {
 async function launch() {
   const list = networks()
   if (!list.length) throw Error('没有找到局域网，请先连接家庭网络或开启移动热点。')
-  console.log('Keyflow 手机访问 · 仅选择你信任的网络。该网段内的设备可读取练习页面。')
+  console.log('Keylab丨圈 手机访问 · 仅选择你信任的网络。该网段内的设备可读取练习页面。')
   list.forEach(({ name, address }, i) => console.log(i + 1, name, address))
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   const input = await rl.question('输入手机所在网络的序号后按回车，直接回车退出。')

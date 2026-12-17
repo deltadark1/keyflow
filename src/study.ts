@@ -3,7 +3,9 @@ import { get, save, today } from './store'
 export function studySlice(page: string, elapsed: number, idle: number, visible: boolean) {
   if (
     !visible ||
-    !['round', 'book', 'sheet', 'path', 'setup', 'lab', 'quiz', 'study', 'band'].includes(page) ||
+    !['studio', 'round', 'book', 'sheet', 'path', 'setup', 'lab', 'quiz', 'study', 'band'].includes(
+      page,
+    ) ||
     elapsed > 6000
   )
     return 0
@@ -30,9 +32,9 @@ export function useStudyTime(page: string) {
     function sample() {
       const now = Date.now()
       const inactive =
-        page === 'setup'
+        page === 'setup' || page === 'studio'
           ? !document.querySelector(
-              'main:not([style*="display: none"]) :is(.lessonEntry[open], .studio:not([style*="display: none"]), .textureGuide)',
+              'main:not([style*="display: none"]) :is(.lessonEntry[open], .studio:not([style*="display: none"]), .textureGuide, .pulseCoach)',
             )
           : page === 'round' &&
             !document.querySelector('main:not([style*="display: none"]) .exercise')

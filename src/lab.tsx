@@ -432,7 +432,7 @@ export function Lab() {
                 onClick={() =>
                   download(
                     new Blob([midi(events, tempo, tone)], { type: 'audio/midi' }),
-                    'Keyflow.mid',
+                    'Keylab丨圈.mid',
                   )
                 }
               >

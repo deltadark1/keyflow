@@ -16,6 +16,7 @@ export function Piano({
   tone = 0,
   classes = false,
   hide = false,
+  quiet = false,
 }: {
   lo?: number
   hi?: number
@@ -30,6 +31,7 @@ export function Piano({
   tone?: number
   classes?: boolean
   hide?: boolean
+  quiet?: boolean
 }) {
   const [press, set] = useState<number[]>([])
   const range = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)
@@ -45,7 +47,7 @@ export function Piano({
         const a = classes ? mod(m) : m
         const n = 'C C# D D# E F F# G G# A A# B'.split(' ')[mod(m)] + (Math.floor(m / 12) - 1)
         function hit() {
-          audition([m], tone, 0.56)
+          if (!quiet) audition([m], tone, 0.56)
           tap?.(m)
           set((s) => [...s, m])
           setTimeout(() => set((s) => s.filter((v) => v !== m)), 190)

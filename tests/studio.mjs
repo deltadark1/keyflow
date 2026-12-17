@@ -33,8 +33,9 @@ const shot = async (path) => {
 try {
   await p.goto(pathToFileURL('Keyflow.html').href)
   await shot('today5')
-  await btn('专项')
-  await main.getByText('进入专项', { exact: true }).nth(12).tap()
+  await btn('有琴')
+  await btn('训练')
+  await main.locator('.trainGrid:not(.featured) button').nth(12).tap()
   await field('选择弹法').waitFor()
   assert.equal(await field('选择弹法').locator('option').count(), 20)
   await shot('studio5')
@@ -49,6 +50,7 @@ try {
   assert.deepEqual(await chart.allInnerTexts(), ['Dm7', 'G7', 'Cmaj7', 'C6'])
   assert.equal(await main.locator('.beat button').count(), 16)
   await size(320)
+  await btn('伴奏设置')
   await shot('funk5')
   await field('主音').selectOption({ label: 'D' })
   assert.deepEqual(await chart.allInnerTexts(), ['Em7', 'A7', 'Dmaj7', 'D6'])
@@ -62,6 +64,7 @@ try {
   await main.locator('.piano .pressed').nth(2).waitFor()
   assert.equal(await main.locator('.piano .pressed.leftKey').count(), 0)
   await btn('停止')
+  await main.locator('.gridView summary').tap()
   await main.locator('.beat button').nth(2).tap()
   assert.equal(await main.locator('.rightKey').count(), 3)
   await main
