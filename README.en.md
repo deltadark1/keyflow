@@ -58,8 +58,8 @@ The 74 drill types cover pitch, intervals, modes, chords, harmony, ear training 
 ## On mobile · A three-minute session
 
 <table>
-<tr><th width="33%">今日 · Daily</th><th width="33%">学习 · Lessons</th><th width="33%">移调 · Bass notes</th></tr>
-<tr><td><img src="docs/v030/today.png" alt="今日 · Daily"></td><td><img src="docs/v030/learn.png" alt="学习 · Lessons"></td><td><img src="docs/v030/bass.png" alt="移调 · Bass notes"></td></tr>
+<tr><th width="33%">今日 · Daily session</th><th width="33%">训练 · Targeted drills</th><th width="33%">伴奏 · Funk playback</th></tr>
+<tr><td><img src="docs/v030/mobile-today.png" alt="今日 · Daily session"></td><td><img src="docs/v030/mobile-train.png" alt="训练 · Targeted drills"></td><td><img src="docs/v030/mobile-studio.png" alt="伴奏 · Funk playback"></td></tr>
 </table>
 
 今日 defaults to five questions including up to two due reviews. Try G/B 换调五步, mark rhythm onsets or tap eight beats for tempo feedback. 学习 offers five paths covering keyboard geography, transposition, chord construction, listening and accompaniment. Switch between 无琴 and 有琴 in the header. Defined answers are checked automatically. Rate your own live playing.

@@ -62,8 +62,8 @@
 ## 手机上 · 把一次练习装进三分钟
 
 <table>
-<tr><th width="33%">今日 · 选时长</th><th width="33%">学习 · 看示范</th><th width="33%">移调 · 点出低音</th></tr>
-<tr><td><img src="docs/v030/today.png" alt="今日 · 选时长"></td><td><img src="docs/v030/learn.png" alt="学习 · 看示范"></td><td><img src="docs/v030/bass.png" alt="移调 · 点出低音"></td></tr>
+<tr><th width="33%">今日 · 选择短练</th><th width="33%">训练 · 专项练习</th><th width="33%">伴奏 · 放克跟练</th></tr>
+<tr><td><img src="docs/v030/mobile-today.png" alt="今日 · 选择短练"></td><td><img src="docs/v030/mobile-train.png" alt="训练 · 专项练习"></td><td><img src="docs/v030/mobile-studio.png" alt="伴奏 · 放克跟练"></td></tr>
 </table>
 
 「今日」默认 5 题，最多穿插两道到期复习。选「G/B 换调五步」，从点出 B 到还原 D 调整段进行。也可以点格写节奏，或跟闪拍敲 8 拍查看平均速度与间隔偏差。
